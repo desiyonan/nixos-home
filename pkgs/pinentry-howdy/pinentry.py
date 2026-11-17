@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # pinentry for gpg-agent, shaped like Windows Hello pinentry:
 # on GETPIN, if this keygrip has an org.freedesktop.secrets item and the
-# collection is already unlocked, run Howdy once and return that secret.
-# Otherwise forward the prompt to the normal pinentry. Agent cache TTL is
-# left untouched, so a hit never reaches this program.
+# collection is already unlocked, run Howdy in parallel with the normal
+# pinentry prompt — first success wins. Agent cache TTL is left untouched,
+# so a hit never reaches this program.
 
 import os
+import select
 import socket
 import subprocess
 import sys
+import threading
 
 SCHEMA = os.environ.get("PINENTRY_HOWDY_SCHEMA", "org.nixos-home.pinentry-howdy")
 SOCK = os.environ.get("PINENTRY_HOWDY_SOCK", "/run/pinentry-howdy/compare.sock")
@@ -17,6 +19,8 @@ BUSCTL = os.environ.get("PINENTRY_HOWDY_BUSCTL", "@busctl@")
 SECRET_TOOL = os.environ.get("PINENTRY_HOWDY_SECRET_TOOL", "@secretTool@")
 PINENTRY_QT = "@pinentryQt@"
 PINENTRY_CURSES = "@pinentryCurses@"
+# Cover howdy video.timeout (10s) plus compare cold start (~5s).
+FACE_SOCK_TIMEOUT = float(os.environ.get("PINENTRY_HOWDY_FACE_TIMEOUT", "20"))
 ERR_CANCELED = b"ERR 83886179 Operation cancelled\n"
 
 
@@ -147,7 +151,7 @@ def item_unlocked(env, keygrip: str) -> bool:
 def face_ok() -> bool:
     try:
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.settimeout(20)
+        sock.settimeout(FACE_SOCK_TIMEOUT)
         sock.connect(SOCK)
         data = b""
         while b"\n" not in data:
@@ -182,12 +186,80 @@ def lookup_secret(env, keygrip: str):
     return out
 
 
-def try_face(env, keygrip: str):
-    if not item_unlocked(env, keygrip):
-        return None
-    if not face_ok():
-        return None
-    return lookup_secret(env, keygrip)
+def stop_child(child):
+    if child is None:
+        return
+    try:
+        if child.poll() is None:
+            child.terminate()
+            try:
+                child.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=1)
+    except OSError:
+        pass
+
+
+def getpin_parallel(child, env, keygrip: str):
+    """Race Howdy against the fallback pinentry. Returns (kind, payload, child).
+
+    kind is "face" (payload=secret bytes) or "typed" (payload=assuan reply lines).
+    child may be replaced if the face path had to terminate the prompt.
+    """
+    winner_kind = {"v": None}
+    face_secret = {"v": None}
+    lock = threading.Lock()
+
+    def face_worker():
+        if not face_ok():
+            return
+        secret = lookup_secret(env, keygrip)
+        if secret is None:
+            return
+        with lock:
+            if winner_kind["v"] is None:
+                winner_kind["v"] = "face"
+                face_secret["v"] = secret
+
+    thread = threading.Thread(target=face_worker, daemon=True)
+    thread.start()
+    child.stdin.write(b"GETPIN\n")
+    child.stdin.flush()
+
+    while True:
+        with lock:
+            if winner_kind["v"] == "face":
+                stop_child(child)
+                return "face", face_secret["v"], start_child()
+
+        # Face finished without a secret: wait only on the typed prompt.
+        if not thread.is_alive():
+            with lock:
+                if winner_kind["v"] == "face":
+                    stop_child(child)
+                    return "face", face_secret["v"], start_child()
+            reply = read_reply(child.stdout)
+            with lock:
+                if winner_kind["v"] == "face":
+                    stop_child(child)
+                    return "face", face_secret["v"], start_child()
+                winner_kind["v"] = "typed"
+            return "typed", reply, child
+
+        try:
+            ready, _, _ = select.select([child.stdout], [], [], 0.05)
+        except (ValueError, OSError):
+            ready = []
+        if not ready:
+            continue
+        reply = read_reply(child.stdout)
+        with lock:
+            if winner_kind["v"] == "face":
+                stop_child(child)
+                return "face", face_secret["v"], start_child()
+            winner_kind["v"] = "typed"
+        return "typed", reply, child
 
 
 def main():
@@ -205,11 +277,16 @@ def main():
         if cmd.startswith(b"SETKEYINFO ") and b" " in cmd:
             keygrip = keygrip_of(cmd)
 
-        if cmd == b"GETPIN" and child is not None:
-            secret = try_face(env, keygrip)
-            if secret is not None:
-                write_out([b"D ", assuan_escape(secret), b"\nOK\n"])
+        if cmd == b"GETPIN" and child is not None and item_unlocked(env, keygrip):
+            kind, payload, child = getpin_parallel(child, env, keygrip)
+            if kind == "face" and payload is not None:
+                write_out([b"D ", assuan_escape(payload), b"\nOK\n"])
                 continue
+            if kind == "typed" and payload:
+                write_out(payload)
+                continue
+            write_out([ERR_CANCELED])
+            continue
 
         if child is None:
             write_out([ERR_CANCELED])

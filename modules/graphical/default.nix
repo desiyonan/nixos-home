@@ -56,8 +56,7 @@ in
       };
 
       services.flatpak.enable = true;
-      # ToDesk 4.7.2.0 可以构建，这里先不启用。
-      # services.todesk.enable = true;
+      services.todesk.enable = true;
       services.fwupd.enable = true;
       services.hardware.bolt.enable = true;
 
@@ -102,6 +101,7 @@ in
         })
         anydesk
         sunlogin
+        teamviewer
         blender
         kdePackages.filelight
         flameshot
@@ -119,7 +119,7 @@ in
         onlyoffice-desktopeditors
         vlc
         waveterm
-        unstable.warp-terminal
+        warp-terminal
         gImageReader
         normcap
         todoist-electron

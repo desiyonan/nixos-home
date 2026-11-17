@@ -113,7 +113,35 @@ def main():
         if fallback_log.read_text().count("GETPIN") != 1:
             raise SystemExit("fallback GETPIN count mismatch for empty search")
 
-        # Enrolled item, face succeeds, secret contains a percent sign.
+        # Enrolled item, face succeeds while fallback is still waiting.
+        # Parallel GETPIN: fallback must not answer instantly or it wins the race.
+        slow_fallback = root / "fallback-slow"
+        release = root / "release-typed"
+        write_exec(
+            slow_fallback,
+            textwrap.dedent(
+                f"""\
+                #!/bin/sh
+                printf 'OK mock\\n'
+                while IFS= read -r line; do
+                  case "$line" in
+                    GETPIN)
+                      echo GETPIN >> {fallback_log}
+                      while [ ! -f {release} ]; do sleep 0.05; done
+                      printf 'D typed\\nOK\\n'
+                      ;;
+                    BYE)
+                      printf 'OK\\n'
+                      exit 0
+                      ;;
+                    *)
+                      printf 'OK\\n'
+                      ;;
+                  esac
+                done
+                """
+            ),
+        )
         sock_path = root / "compare.sock"
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         server.bind(str(sock_path))
@@ -121,6 +149,7 @@ def main():
         server.settimeout(5)
         env = dict(base)
         env["PINENTRY_HOWDY_SOCK"] = str(sock_path)
+        env["PINENTRY_HOWDY_FALLBACK"] = str(slow_fallback)
         fallback_log.write_text("")
         proc = subprocess.Popen(
             [pinentry],
@@ -149,9 +178,28 @@ def main():
         proc.wait(timeout=5)
         if reply != b"D s3cret%25\nOK\n":
             raise SystemExit(f"expected escaped secret, got {reply!r} stderr={proc.stderr.read()!r}")
-        if fallback_log.read_text().strip():
-            raise SystemExit("fallback pinentry was asked for GETPIN after a face hit")
+        if fallback_log.read_text().count("GETPIN") != 1:
+            raise SystemExit("parallel face path should still open fallback GETPIN")
         server.close()
+
+        # Enrolled item, typed PIN wins while face hangs on the compare socket.
+        hang_sock = root / "hang.sock"
+        hang_server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        hang_server.bind(str(hang_sock))
+        hang_server.listen(1)
+        hang_server.settimeout(5)
+        env = dict(base)
+        env["PINENTRY_HOWDY_SOCK"] = str(hang_sock)
+        env["PINENTRY_HOWDY_FALLBACK"] = str(root / "fallback")
+        fallback_log.write_text("")
+        out = run(
+            pinentry,
+            env,
+            b"SETKEYINFO s/00112233445566778899AABBCCDDEEFF00112233\nGETPIN\nBYE\n",
+        )
+        if b"D typed\n" not in out:
+            raise SystemExit(f"expected typed win while face hangs, got {out!r}")
+        hang_server.close()
 
     print("ok")
 

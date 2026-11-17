@@ -10,7 +10,7 @@
 
 let
   pname = "orca-ide";
-  version = "1.4.245";
+  version = "1.4.256";
   python = python3.withPackages (ps: [ ps.pygobject3 ps.pycairo ]);
 in
 stdenv.mkDerivation {
@@ -19,7 +19,7 @@ stdenv.mkDerivation {
   # The deb provides the application directly, without an AppImage/FHS runtime.
   src = fetchurl {
     url = "https://github.com/stablyai/orca/releases/download/v${version}/orca-ide_${version}_amd64.deb";
-    hash = "sha256-VEIOItSd2p32btTpQ7YoRMlV1P2dXBBZv493ArdgvIk=";
+    hash = "sha256-+d5R1bgojmPS997TcbSp2AuTCHTkwrMcQeRoqK1kSgY=";
   };
 
   nativeBuildInputs = [
@@ -74,10 +74,19 @@ stdenv.mkDerivation {
     autoPatchelf --no-recurse "$out/lib/orca-ide"
     # Bundled ripgrep is static PIE: adding an RPATH makes it segfault at startup.
     # Keep resources/ripgrep unchanged instead of passing it to autoPatchelf.
+    # musl_x64/koffi.node is the Alpine build. This host loads linux_x64/koffi.node;
+    # rewriting the musl copy would break it on remote musl hosts.
+    muslKoffi="$out/lib/orca-ide/resources/node_modules/@koromix/koffi-linux-x64/musl_x64"
+    if [ -d "$muslKoffi" ]; then
+      mv "$muslKoffi" musl-koffi-keep
+    fi
     autoPatchelf \
       "$out/lib/orca-ide/resources/agent-browser-linux-x64" \
       "$out/lib/orca-ide/resources/bin" \
       "$out/lib/orca-ide/resources/node_modules"
+    if [ -d musl-koffi-keep ]; then
+      mv musl-koffi-keep "$muslKoffi"
+    fi
     makeWrapper "$out/lib/orca-ide/orca-ide" "$out/bin/orca-ide-gui" \
       --prefix PATH : ${lib.makeBinPath [ python xclip xdotool xorg-server xdg-utils ]} \
       "''${gappsWrapperArgs[@]}"

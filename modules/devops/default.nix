@@ -23,6 +23,7 @@ in
 
     containerd.enable = devopsEnable "containerd runtime and nerdctl";
     kubectl.enable = devopsEnable "kubectl";
+    k9s.enable = devopsEnable "k9s Kubernetes TUI";
     etcd.enable = devopsEnable "etcd client";
     helm.enable = devopsEnable "Helm";
     virtualbox.enable = lib.mkOption {

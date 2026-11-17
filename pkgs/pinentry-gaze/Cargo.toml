@@ -1,0 +1,22 @@
+[package]
+name = "pinentry-gaze"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Pinentry that unlocks an enrolled GPG keygrip with Gaze"
+
+[[bin]]
+name = "pinentry"
+path = "src/bin/pinentry.rs"
+
+[[bin]]
+name = "pinentry-gaze-compare"
+path = "src/bin/pinentry-gaze-compare.rs"
+
+[[bin]]
+name = "pinentry-gaze-enroll"
+path = "src/bin/pinentry-gaze-enroll.rs"
+
+[[bin]]
+name = "pinentry-gaze-secrets"
+path = "src/bin/pinentry-gaze-secrets.rs"

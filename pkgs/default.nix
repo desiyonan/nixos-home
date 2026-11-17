@@ -9,5 +9,6 @@ with pkgs;
   sunlogin = pkgs.callPackage ./sunlogin { };
   yunshu = pkgs.callPackage ./yunshu { };
   pinentry-howdy = pkgs.callPackage ./pinentry-howdy { };
+  pinentry-gaze = pkgs.callPackage ./pinentry-gaze { };
   orca-ide = pkgs.callPackage ./orca-ide { };
 }

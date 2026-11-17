@@ -7,6 +7,7 @@
   buildFHSEnv,
   writeShellScript,
   makeWrapper,
+  glib-networking,
 }:
 
 # 向日葵 Linux 个人版现以 AweSun 发行。二进制写死 /usr/local/awesun，
@@ -80,6 +81,9 @@ let
 
   entry = writeShellScript "sunlogin-entry" ''
     set -euo pipefail
+    # Nix 的 GLib 只从 GIO_EXTRA_MODULES 加载模块。会话里通常只有 dconf，
+    # WebKit 因此没有 TLS，登录页和二维码都是空白。
+    export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
     cmd="''${1:-gui}"
     case "$cmd" in
       daemon)
@@ -111,6 +115,7 @@ buildFHSEnv {
     pkgs.gtk3
     pkgs.fontconfig
     pkgs.webkitgtk_4_1
+    pkgs.glib-networking
     pkgs.libappindicator-gtk3
     pkgs.libnotify
     pkgs.libepoxy

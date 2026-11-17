@@ -1,0 +1,14 @@
+[Unit]
+Description=Gaze compare for pinentry
+
+[Service]
+ExecStart=@compare@
+StandardInput=socket
+StandardOutput=socket
+User=root
+Group=root
+RuntimeMaxSec=15
+NoNewPrivileges=true
+# Overridden by the NixOS module with the Gaze package path. systemd's
+# default PATH does not include /run/current-system/sw/bin.
+Environment=PINENTRY_GAZE_BIN=gaze

@@ -66,6 +66,11 @@ in
       control = cfg.control;
       settings = {
         video.device_path = cfg.devicePath;
+        # 冷启动（import+dlib+开摄像头）约 3–5s，不计入本超时；本值只覆盖扫脸循环。
+        # PAM（sudo/polkit/锁屏）里 pam_howdy 为 sufficient 且串行：失败后才到 pam_unix，
+        # 无法与密码框真正并行，10s 会拉长「放弃刷脸改打密码」的等待。
+        # GPG/SSH-agent 走 pinentry-howdy，可与手动输入并行，放宽超时主要惠及这条路径。
+        video.timeout = 10;
         # 识别成功后不自动注入 Enter，也不在 PAM 层强制结束密码提示；
         # 由用户手动提交当前认证界面，避免 native 路径遗留 TTY 的 -echo 状态。
         core.no_confirmation = true;
@@ -86,6 +91,7 @@ in
     # 缓存时间不改。agent 只有在失效后才会来要口令；已登记 keygrip 先扫脸，
     # 再从已解开的 org.freedesktop.secrets 取出。比对由 root 套接字执行，不走 sudo。
     # root 使用自己的 Secret Service，不降权到图形用户。
+    # 关闭本模块即停用这套 pinentry；实现保留。Gaze 主机改用 pinentry-gaze。
     programs.gnupg.agent.pinentryPackage = pkgs.pinentry-howdy;
     systemd.packages = [ pkgs.pinentry-howdy ];
     systemd.sockets.pinentry-howdy.wantedBy = [ "sockets.target" ];

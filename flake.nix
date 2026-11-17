@@ -42,6 +42,8 @@
       url = "github:cmspam/MT7927-Nixos";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # 自带 nixpkgs：Gaze 需要较新的 rustc / ONNX Runtime，不跟随本仓库的 26.05 pin。
+    gaze.url = "github:GunduLabs/gaze";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:
