@@ -2,6 +2,8 @@
   stdenv,
   fetchurl,
   writeShellScript,
+  writeText,
+  noto-fonts-cjk-sans,
   steam,
   scrot,
   lib,
@@ -15,7 +17,7 @@
 ################################################################################
 
 let
-  version = "4.1.1.8";
+  version = "4.1.13.26";
 
   license = stdenv.mkDerivation {
     pname = "wechat-uos-license";
@@ -34,7 +36,7 @@ let
     src = fetchurl {
       url = "https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_x86_64.deb";
       # Upstream reuploads at the same URL; update when hash mismatches.
-      hash = "sha256-yXZeh+5RM79LtQ1YXBgU+v2ZXj+w2mLF7Qclm0Pa2ns=";
+      hash = "sha256-oNuMru6NHmz+CqXOWHECcPjXSpD/SSD1Oj/CKqCVb+k=";
     };
 
     unpackPhase = ''
@@ -58,6 +60,24 @@ let
         --set LD_PRELOAD ""
     ''
   );
+
+  # Qt can enumerate Noto's variable faces directly, bypassing family aliases.
+  # Use the pinned Nixpkgs static collection, including real Regular/Bold faces.
+  staticCjkFonts = noto-fonts-cjk-sans.override { static = true; };
+
+  wechatFontsConf = writeText "wechat-fonts.conf" ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+      <dir>${staticCjkFonts}/share/fonts/opentype/noto-cjk</dir>
+      <selectfont>
+        <rejectfont>
+          <glob>*/NotoSansCJK-VF*.ttc</glob>
+        </rejectfont>
+      </selectfont>
+    </fontconfig>
+  '';
 
   steam-run = (steam.override {
     extraPkgs = p:
@@ -125,17 +145,29 @@ let
   }).run;
 
   startScript = writeShellScript "wechat-uos" ''
-    wechat_pid=$(pidof wechat-uos || true)
-    if test -n "$wechat_pid"; then
-      kill -9 "$wechat_pid"
-    fi
+    # 进程名 wechat 才是正在跑的客户端；wechat-uos 是包着它的脚本。
+    # pidof 也会匹配到当前脚本，不排除自己的话第二次启动会把自己杀掉。
+    for pid in $(pidof wechat wechat-uos || true); do
+      if test "$pid" != "$$"; then
+        kill -9 "$pid" || true
+      fi
+    done
     # WeChat screenshot fallback uses external scrot binary.
     export PATH="${scrot}/bin:${xdg-utils}/bin:$PATH"
-    # Prefer Wayland backend so fcitx5 text-input works consistently.
+    # 先只留 Wayland text-input，和飞书、Orca 同一条前端。
+    # 自带的 fcitx Qt 插件会占住按键并走 D-Bus，这里不再设置 QT_IM_MODULE。
+    # 会话里的 XMODIFIERS 会再开一条 XIM；steam-run 会把 GTK_IM_MODULE 设成 xim。两处都清掉。
     export QT_QPA_PLATFORM=wayland
-    export QT_IM_MODULE=fcitx
-    ${steam-run}/bin/steam-run \
-      ${resource}/opt/wechat/wechat
+    ${steam-run}/bin/steam-run bash -c ${lib.escapeShellArg ''
+      unset QT_IM_MODULE
+      unset GTK_IM_MODULE
+      unset XMODIFIERS
+      # 4.1.1.8 在工作线程第一次延迟绑定 SECMOD_GetDefaultModuleListLock 时，
+      # glibc 的 _dl_runtime_resolve_xsavec 会段错误。启动时完成绑定，避开这条路径。
+      export LD_BIND_NOW=1
+      export FONTCONFIG_FILE=${wechatFontsConf}
+      exec ${resource}/opt/wechat/wechat
+    ''}
   '';
 in
 stdenv.mkDerivation {
@@ -145,9 +177,15 @@ stdenv.mkDerivation {
   installPhase = ''
     mkdir -p $out/bin $out/share/applications
     ln -s ${startScript} $out/bin/wechat-uos
-    ln -s ${./wechat-uos.desktop} $out/share/applications/wechat-uos.desktop
+    # 4.1.13 的窗口 desktopFileName 是 wechat，KWin 只认 wechat.desktop。
+    ln -s ${./wechat-uos.desktop} $out/share/applications/wechat.desktop
     ln -s ${resource}/share/icons $out/share/icons
   '';
+
+  passthru = {
+    fonts = staticCjkFonts;
+    fontconfig = wechatFontsConf;
+  };
 
   meta = with lib; {
     description = "WeChat desktop";
