@@ -3,7 +3,8 @@
   fetchurl,
   writeShellScript,
   writeText,
-  noto-fonts-cjk-sans,
+  sarasa-gothic,
+  fontconfig,
   steam,
   scrot,
   lib,
@@ -61,19 +62,55 @@ let
     ''
   );
 
-  # Qt can enumerate Noto's variable faces directly, bypassing family aliases.
-  # Use the pinned Nixpkgs static collection, including real Regular/Bold faces.
-  staticCjkFonts = noto-fonts-cjk-sans.override { static = true; };
+  # Qt enumerates families before matching them. Publish aliases on private
+  # Sarasa faces so WeChat's explicit Noto request also uses the system UI font.
+  # Unlike -stylesheet, FONTCONFIG_FILE survives WeChat's language restart.
+  wechatFonts = runCommand "wechat-sarasa-fonts" { } ''
+    mkdir -p $out/share/fonts/truetype
+    for style in Regular Bold Italic BoldItalic; do
+      ln -s ${sarasa-gothic}/share/fonts/truetype/Sarasa-$style.ttc \
+        $out/share/fonts/truetype/Sarasa-$style.ttc
+    done
+  '';
+
+  scanRules = writeText "wechat-font-aliases.conf" ''
+    <fontconfig>
+      <match target="scan">
+        <test name="file" compare="contains"><string>${wechatFonts}/share/fonts/truetype/</string></test>
+        <test name="family"><string>Sarasa UI SC</string></test>
+        <edit name="family" mode="append" binding="strong">
+          <string>Noto Sans CJK SC</string>
+          <string>Noto Sans SC</string>
+        </edit>
+      </match>
+    </fontconfig>
+  '';
+
+  # Cache after the font directory has its final store timestamp. Never modify
+  # system caches: only these private copies receive the additional family names.
+  wechatFontCache = runCommand "wechat-font-cache" { nativeBuildInputs = [ fontconfig ]; } ''
+    mkdir -p $out
+    cat > fonts.conf <<EOF
+    <fontconfig>
+      <include>${scanRules}</include>
+      <dir>${wechatFonts}/share/fonts/truetype</dir>
+      <cachedir>$out</cachedir>
+    </fontconfig>
+    EOF
+    FONTCONFIG_FILE=$PWD/fonts.conf fc-cache --force ${wechatFonts}/share/fonts/truetype
+  '';
 
   wechatFontsConf = writeText "wechat-fonts.conf" ''
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
     <fontconfig>
       <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
-      <dir>${staticCjkFonts}/share/fonts/opentype/noto-cjk</dir>
+      <include>${scanRules}</include>
+      <dir>${wechatFonts}/share/fonts/truetype</dir>
+      <cachedir>${wechatFontCache}</cachedir>
       <selectfont>
         <rejectfont>
-          <glob>*/NotoSansCJK-VF*.ttc</glob>
+          <glob>*/NotoSansCJK*</glob>
         </rejectfont>
       </selectfont>
     </fontconfig>
@@ -183,8 +220,32 @@ stdenv.mkDerivation {
   '';
 
   passthru = {
-    fonts = staticCjkFonts;
+    fonts = wechatFonts;
+    fontCache = wechatFontCache;
     fontconfig = wechatFontsConf;
+    tests.font-aliases = runCommand "wechat-font-aliases-test" {
+      nativeBuildInputs = [ fontconfig ];
+    } ''
+      export FONTCONFIG_FILE=${wechatFontsConf}
+      export XDG_CACHE_HOME=$TMPDIR/cache
+      # Qt uses enumeration, not just fc-match: both explicit names must list
+      # the private Sarasa UI SC faces, including real Regular and Bold styles.
+      for family in 'Noto Sans CJK SC' 'Noto Sans SC'; do
+        fc-list "$family" --format '%{family}|%{style}|%{file}|%{index}\n' > faces
+        test "$(wc -l < faces)" -eq 4
+        grep -F 'Sarasa UI SC' faces
+        grep -F '|Regular|${wechatFonts}/share/fonts/truetype/Sarasa-Regular.ttc|7' faces
+        grep -F '|Bold|${wechatFonts}/share/fonts/truetype/Sarasa-Bold.ttc|7' faces
+        # A fresh process must see the same aliases from the immutable cache.
+        fc-list "$family" --format '%{family}|%{style}|%{file}|%{index}\n' > again
+        cmp faces again
+      done
+      if fc-list --format '%{file}\n' | grep -q '/NotoSansCJK'; then
+        echo 'Unexpected original Noto CJK face' >&2
+        exit 1
+      fi
+      touch $out
+    '';
   };
 
   meta = with lib; {
