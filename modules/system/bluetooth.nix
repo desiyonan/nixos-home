@@ -13,8 +13,8 @@ in
       enable = true;
       powerOnBoot = true;
       settings.General = {
-        Experimental = true;
-        Enable = "Source,Sink,Media,Socket";
+        # Stable HID and classic audio do not need experimental GATT profiles.
+        Experimental = lib.mkDefault false;
         ControllerMode = "dual";
       };
     };

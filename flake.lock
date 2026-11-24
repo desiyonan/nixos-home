@@ -279,11 +279,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1790822859,
-        "narHash": "sha256-69xHQhAeMAD2wDXO7T2pcOZIF9Sga2W+JkmY2a11Ops=",
+        "lastModified": 1795234589,
+        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "c59305bab2065cfecc4944690d9eedbb56f3a9fa",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
         "type": "github"
       },
       "original": {
@@ -351,11 +351,11 @@
         "sops-nix": "sops-nix"
       },
       "locked": {
-        "lastModified": 1793674850,
-        "narHash": "sha256-Zg57BlFo9rkLJjV5Siugk4WwlcyG3QLE6O9BPdPETO8=",
+        "lastModified": 1795164804,
+        "narHash": "sha256-Duv6Ph/1NxuIpUaYmdOENE9SdrahACo594PwHhjEJ5Y=",
         "ref": "refs/heads/main",
-        "rev": "2d403f071f8b21a7bc0e7f305bafb629de17cede",
-        "revCount": 135,
+        "rev": "b1c54db87b348c10e01ce600137719cf0e67584b",
+        "revCount": 136,
         "type": "git",
         "url": "ssh://git@github.com/desiyonan/secret-hub.git"
       },

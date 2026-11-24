@@ -15,6 +15,8 @@ in
     enable = lib.mkEnableOption "DevOps tooling (containers, Kubernetes, cloud CLIs, etc.)";
 
     aliyun.enable = devopsEnable "Alibaba Cloud CLI";
+    cloudflare.enable = lib.mkEnableOption "Cloudflare CLI";
+    gcloud.enable = devopsEnable "Google Cloud CLI";
     aws.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -43,6 +45,9 @@ in
     };
     rancher.enable = devopsEnable "Rancher CLI";
   };
+
+  config.environment.systemPackages =
+    lib.optionals (cfg.enable && cfg.cloudflare.enable) [ pkgs.unstable.cf ];
 
   imports = lib.listModules ./.;
 }

@@ -53,8 +53,10 @@
     "account"
   ];
   modules.vlan.enable = true;
+  modules.vlan.zerotier.joinNetworks = lib.mkAfter [ "958563d1c2000001" ];
 
   modules.devops.enable = true;
+  modules.devops.cloudflare.enable = true;
   modules.devops.waydroid.enable = true;
 
   modules.game.enable = true;
