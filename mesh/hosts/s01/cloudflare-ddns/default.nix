@@ -1,6 +1,11 @@
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
+  disabledFile = "${config.services.nixos-router.backend.managed.apiStateDir}/cloudflare-ddns.disabled";
+  checkEnabled = pkgs.writeShellScript "s01-cloudflare-ddns-enabled" ''
+    marker=${lib.escapeShellArg disabledFile}
+    [[ ! -e "$marker" && ! -L "$marker" ]]
+  '';
   updater = pkgs.runCommand "s01-cloudflare-ddns" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     cp ${./update.py} update.py
     cp ${./test_update.py} test_update.py
@@ -9,6 +14,8 @@ let
   '';
 in
 {
+  systemd.services.nixos-router-backend.environment.NIXOS_ROUTER_MANAGED_DDNS_RECORD = "s01.dnfn.tech";
+
   systemd.services.s01-cloudflare-ddns = {
     description = "Update the s01 Cloudflare DNS-only A record";
     path = [ pkgs.iproute2 ];
@@ -16,6 +23,8 @@ in
     unitConfig.ConditionPathExists = "/var/lib/cloudflare-ddns/credentials.json";
     serviceConfig = {
       Type = "oneshot";
+      # This check needs read access to the router API's private state directory.
+      ExecCondition = "+${checkEnabled}";
       ExecStart = "${pkgs.python3}/bin/python3 -I ${updater}/update.py";
       TimeoutStartSec = "35s";
       # Provision this host-local file as root:root 0600, containing
