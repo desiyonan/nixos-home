@@ -1,5 +1,5 @@
 # 按 host 启用 modules/ 下可复用模块（options.modules.<name>.enable）
-{ ... }:
+{ lib, ... }:
 
 {
   modules.network.enable = true;
@@ -12,10 +12,18 @@
   modules.vlan = {
     enable = true;
     tailscale.enable = false;
+    zerotier.joinNetworks = lib.mkAfter [ "958563d1c2000001" ];
   };
-  secret-hub.enable = false;
-
   modules.graphical.enable = false;
   modules.devops.enable = false;
+  modules.devops.k3s = {
+    cluster = "cosmos";
+    role = "server";
+    server.bootstrap = true;
+  };
+  services.k3s = {
+    nodeLabel = [ "cosmos.dnfn.tech/gateway=true" ];
+    nodeTaint = [ "cosmos.dnfn.tech/gateway=true:NoSchedule" ];
+  };
   modules.develop.enable = false;
 }

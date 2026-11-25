@@ -228,6 +228,30 @@
         "type": "github"
       }
     },
+    "nixos-router": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795538110,
+        "narHash": "sha256-4rMLZiaDTFf0vDV979O30KdNti2KBrBQiDkUrE3M2Q8=",
+        "owner": "dnfn-tech",
+        "repo": "nixos-router",
+        "rev": "1a1de5bfa1a7d7f3285d3185b7e4c8b8dc909cf8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dnfn-tech",
+        "repo": "nixos-router",
+        "rev": "1a1de5bfa1a7d7f3285d3185b7e4c8b8dc909cf8",
+        "type": "github"
+      }
+    },
     "nixos-stable": {
       "locked": {
         "lastModified": 1790450978,
@@ -334,6 +358,7 @@
         "mt7927": "mt7927",
         "nixos-anywhere": "nixos-anywhere",
         "nixos-images": "nixos-images_2",
+        "nixos-router": "nixos-router",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "secret-hub": "secret-hub",
@@ -351,11 +376,11 @@
         "sops-nix": "sops-nix"
       },
       "locked": {
-        "lastModified": 1795164804,
-        "narHash": "sha256-Duv6Ph/1NxuIpUaYmdOENE9SdrahACo594PwHhjEJ5Y=",
+        "lastModified": 1795580455,
+        "narHash": "sha256-UQO6L1Iv/PmHv18CFAkrK7Yy629KSRqxiv+1rH00J5c=",
         "ref": "refs/heads/main",
-        "rev": "b1c54db87b348c10e01ce600137719cf0e67584b",
-        "revCount": 136,
+        "rev": "820e41aeaba7f2a5a6f42074ab4dc9be44680bd6",
+        "revCount": 137,
         "type": "git",
         "url": "ssh://git@github.com/desiyonan/secret-hub.git"
       },

@@ -58,6 +58,16 @@
   modules.devops.enable = true;
   modules.devops.cloudflare.enable = true;
   modules.devops.waydroid.enable = true;
+  modules.devops.k3s = {
+    cluster = "cosmos";
+    role = "server";
+    headscale.acceptRoutes = true;
+    server.etcd = false;
+  };
+  services.k3s = {
+    nodeLabel = [ "cosmos.dnfn.tech/workstation=true" ];
+    nodeTaint = [ "cosmos.dnfn.tech/workstation=true:NoSchedule" ];
+  };
 
   modules.game.enable = true;
 }

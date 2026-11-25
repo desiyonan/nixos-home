@@ -30,28 +30,51 @@ def listing(*records, **pagination):
 
 
 class UpdateTests(unittest.TestCase):
-    def invoke(self, addresses, responses=()):
+    def invoke(self, addresses, responses=(), *, record=RECORD, interface="nr-ppp0"):
+        record_type = record["type"]
+        family = "inet" if record_type == "A" else "inet6"
+        target = {"record": record["name"], "recordType": record_type, "interface": interface}
         ip = Mock(return_value=Mock(stdout=json.dumps([
             {"ifname": "other", "addr_info": [{"scope": "global", "family": "inet", "local": "9.9.9.9"}]},
-            {"ifname": "nr-ppp0", "addr_info": [
-                {"scope": "global", "family": "inet", "local": address} for address in addresses
+            {"ifname": interface, "addr_info": [
+                {"scope": "global", "family": family, "local": address} for address in addresses
             ]},
         ])))
         credentials = Mock(return_value=(ZONE, TOKEN))
         connection = Mock()
         connection.getresponse.side_effect = responses
-        with (patch.object(subprocess, "run", ip),
+        with (patch.dict(os.environ, {"NIXOS_ROUTER_MANAGED_DDNS_CONFIG": json.dumps(target)}),
+              patch.object(subprocess, "run", ip),
               patch.object(update, "read_credentials", credentials),
               patch.object(update.http.client, "HTTPSConnection", return_value=connection) as https,
               patch("sys.stdout", new_callable=io.StringIO) as stdout,
               patch("sys.stderr", new_callable=io.StringIO) as stderr):
             status = update.main()
         ip.assert_called_once()
-        self.assertIn("-4", ip.call_args.args[0])
+        self.assertIn("-4" if record_type == "A" else "-6", ip.call_args.args[0])
         self.assertNotIn(TOKEN, stderr.getvalue())
         self.assertNotIn(TOKEN, stdout.getvalue())
         self.assertEqual(https.call_count, connection.request.call_count)
         return status, connection, credentials, stderr.getvalue()
+
+    def test_runtime_target_accepts_aaaa_and_rejects_invalid_values(self):
+        target = {"record": "edge.example.net", "recordType": "AAAA", "interface": "wan0"}
+        with patch.dict(os.environ, {"NIXOS_ROUTER_MANAGED_DDNS_CONFIG": json.dumps(target)}):
+            self.assertEqual(update.read_target(), ("edge.example.net", "AAAA", "wan0"))
+        for invalid in ({**target, "record": "bad..net"}, {**target, "interface": "-4"},
+                        {**target, "recordType": "CNAME"}):
+            with patch.dict(os.environ, {"NIXOS_ROUTER_MANAGED_DDNS_CONFIG": json.dumps(invalid)}):
+                with self.assertRaises(update.UpdateError):
+                    update.read_target()
+
+    def test_aaaa_uses_configured_interface_record_and_canonical_address(self):
+        record = {**RECORD, "name": "edge.example.net", "type": "AAAA",
+                  "content": "2606:4700:4700:0:0:0:0:1111"}
+        status, api, _, _ = self.invoke(["2606:4700:4700::1111"], [listing(record)],
+                                        record=record, interface="wan0")
+        self.assertEqual(status, 0)
+        api.request.assert_called_once()
+        self.assertIn("type=AAAA&name.exact=edge.example.net", api.request.call_args.args[1])
 
     def test_unchanged(self):
         status, api, _, _ = self.invoke(["1.1.1.1"], [listing(RECORD)])

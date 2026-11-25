@@ -13,5 +13,9 @@
 
   modules.graphical.enable = false;
   modules.devops.enable = false;
+  modules.devops.k3s = {
+    cluster = "cosmos";
+    role = "agent";
+  };
   modules.develop.enable = false;
 }

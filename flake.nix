@@ -42,6 +42,12 @@
       url = "github:cmspam/MT7927-Nixos";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # 路由 API 和执行器固定到已验证提交，使用本仓库的 pkgs 构建。
+    nixos-router = {
+      url = "github:dnfn-tech/nixos-router/1a1de5bfa1a7d7f3285d3185b7e4c8b8dc909cf8";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
     # 自带 nixpkgs：Gaze 需要较新的 rustc / ONNX Runtime，不跟随本仓库的 26.05 pin。
     gaze.url = "github:GunduLabs/gaze";
   };

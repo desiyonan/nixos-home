@@ -1,4 +1,4 @@
-"""Update the existing DNS-only A record for the s01 PPPoE interface."""
+"""Update an existing Cloudflare DNS-only address record."""
 
 import http.client
 import ipaddress
@@ -11,8 +11,12 @@ import sys
 from urllib.parse import urlencode
 
 
-INTERFACE = "nr-ppp0"
-NAME = "s01.dnfn.tech"
+ADDRESS_TYPES = {
+    "A": ("-4", "inet", ipaddress.IPv4Address),
+    "AAAA": ("-6", "inet6", ipaddress.IPv6Address),
+}
+DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
+INTERFACE_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,14}", re.ASCII)
 IDENTIFIER = re.compile(r"[0-9a-f]{32}", re.ASCII)
 MAX_RESPONSE = 1024 * 1024
 
@@ -21,19 +25,33 @@ class UpdateError(Exception):
     """A diagnostic safe to send to the journal."""
 
 
-def public_address():
+def read_target():
+    try:
+        target = json.loads(os.environ["NIXOS_ROUTER_MANAGED_DDNS_CONFIG"])
+        name, record_type, interface = target["record"], target["recordType"], target["interface"]
+        if (len(name) > 253 or "." not in name
+                or not all(DNS_LABEL.fullmatch(label) for label in name.split("."))
+                or record_type not in ADDRESS_TYPES or not INTERFACE_NAME.fullmatch(interface)):
+            raise ValueError
+        return name, record_type, interface
+    except (KeyError, TypeError, ValueError, RecursionError):
+        raise UpdateError("invalid DDNS target (expected domain, A/AAAA and interface)") from None
+
+
+def public_address(interface_name, record_type):
+    ip_option, family, address_type = ADDRESS_TYPES[record_type]
     try:
         interfaces = json.loads(subprocess.run(
-            ["ip", "-j", "-4", "address", "show"], check=True, capture_output=True,
+            ["ip", "-j", ip_option, "address", "show"], check=True, capture_output=True,
             text=True, timeout=5,
         ).stdout)
         addresses = set()
         for interface in interfaces:
-            if interface["ifname"] != INTERFACE:
+            if interface["ifname"] != interface_name:
                 continue
             for entry in interface["addr_info"]:
-                if (entry.get("family") != "inet" or entry.get("scope") != "global"
-                        or any(entry.get(flag) for flag in ("tentative", "dadfailed", "deprecated"))
+                if (entry.get("family") != family or entry.get("scope") != "global"
+                        or any(entry.get(flag) for flag in ("tentative", "dadfailed", "deprecated", "temporary"))
                         or entry.get("valid_life_time") == 0
                         or entry.get("preferred_life_time") == 0):
                     continue
@@ -41,17 +59,17 @@ def public_address():
                     local = entry.get("local")
                     if not isinstance(local, str):
                         continue
-                    address = ipaddress.IPv4Address(local)
+                    address = address_type(local)
                 except ipaddress.AddressValueError:
                     continue
                 if address.is_global and not (address.is_multicast or address.is_reserved):
                     addresses.add(str(address))
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
-        raise UpdateError("could not read IPv4 addresses from ip") from None
+        raise UpdateError(f"could not read {family} addresses from ip") from None
     if len(addresses) > 1:
-        print(f"Skipping DDNS: multiple public IPv4 addresses on {INTERFACE}")
+        print(f"Skipping DDNS: multiple public {family} addresses on {interface_name}")
     elif not addresses:
-        print(f"Skipping DDNS: no usable public IPv4 address on {INTERFACE}")
+        print(f"Skipping DDNS: no usable public {family} address on {interface_name}")
     else:
         return addresses.pop()
     return None
@@ -97,51 +115,52 @@ def request(method, path, token, content=None):
     return payload
 
 
-def valid_record(record):
+def record_address(record, name, record_type):
     if not isinstance(record, dict):
-        return False
-    if (record.get("name") != NAME or record.get("type") != "A"
+        return None
+    if (record.get("name") != name or record.get("type") != record_type
             or record.get("proxied") is not False
             or not isinstance(record.get("id"), str) or not IDENTIFIER.fullmatch(record["id"])
             or type(record.get("ttl")) is not int or record["ttl"] < 1
             or not isinstance(record.get("content"), str)):
-        return False
+        return None
     try:
-        ipaddress.IPv4Address(record["content"])
+        return str(ADDRESS_TYPES[record_type][2](record["content"]))
     except ipaddress.AddressValueError:
-        return False
-    return True
+        return None
 
 
-def update_record(address, zone, token):
+def update_record(address, zone, token, name, record_type):
     path = f"/client/v4/zones/{zone}/dns_records"
-    query = urlencode({"type": "A", "name.exact": NAME, "page": 1, "per_page": 2})
+    query = urlencode({"type": record_type, "name.exact": name, "page": 1, "per_page": 2})
     # Include proxied records in the lookup so they also count toward ambiguity.
     listing = request("GET", f"{path}?{query}", token)
     records = listing["result"]
     info = listing.get("result_info")
-    if (not isinstance(records, list) or len(records) != 1 or not isinstance(info, dict)
+    previous = record_address(records[0], name, record_type) if isinstance(records, list) and len(records) == 1 else None
+    if (previous is None or not isinstance(info, dict)
             or any(type(info.get(key)) is not int or info[key] != 1
                    for key in ("count", "page", "total_pages"))
-            or info.get("cursor") or not valid_record(records[0])):
-        raise UpdateError(f"Cloudflare did not return exactly one existing DNS-only A record for {NAME}")
-    record = records[0]
-    if record["content"] == address:
-        print(f"Cloudflare A record for {NAME} is unchanged")
+            or info.get("cursor")):
+        raise UpdateError(f"Cloudflare did not return exactly one existing DNS-only {record_type} record for {name}")
+    if previous == address:
+        print(f"Cloudflare {record_type} record for {name} is unchanged")
         return
 
+    record = records[0]
     updated = request("PATCH", f"{path}/{record['id']}", token, address)["result"]
-    if (not valid_record(updated) or updated["id"] != record["id"]
-            or updated["content"] != address or updated["ttl"] != record["ttl"]):
-        raise UpdateError(f"Cloudflare PATCH response did not confirm the updated DNS-only A record for {NAME}")
-    print(f"Updated Cloudflare A record for {NAME}")
+    if (record_address(updated, name, record_type) != address or updated["id"] != record["id"]
+            or updated["ttl"] != record["ttl"]):
+        raise UpdateError(f"Cloudflare PATCH response did not confirm the updated DNS-only {record_type} record for {name}")
+    print(f"Updated Cloudflare {record_type} record for {name}")
 
 
 def main():
     try:
-        address = public_address()
+        name, record_type, interface = read_target()
+        address = public_address(interface, record_type)
         if address is not None:
-            update_record(address, *read_credentials())
+            update_record(address, *read_credentials(), name, record_type)
     except UpdateError as error:
         print(f"DDNS failed: {error}", file=sys.stderr)
         return 1
