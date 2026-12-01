@@ -72,6 +72,8 @@ nix run .#deployHostGPGSubKey -- \
   --target root@<PUBLIC_IP>
 ```
 
+`s61`、`s62`、`s71` 和 `s72` 的 3x-ui 运行库为 `/var/lib/3x-ui-db/x-ui.db`。空盘部署时由 Secret Hub 快照初始化，后续面板配置和流量记录保存到运行库。跨大版本升级前，保留数据库备份和对应的系统代用于回退。
+
 ## 若 SSH 丢失
 
 通过服务商 **VNC/救援** 登录后恢复 root 公钥（公钥见 `mesh/users/root.nix`）：

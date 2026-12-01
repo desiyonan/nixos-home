@@ -1,4 +1,4 @@
-# 3x-ui：x-ui.db 由 secret-hub bind 注入；面板配置仅来自数据库
+# secret-hub 提供初始数据库，运行数据保存于磁盘状态目录。
 { lib, ... }:
 
 let
@@ -26,7 +26,10 @@ in
     31944
   ];
 
-  modules.x3-ui.enable = true;
+  modules.x3-ui = {
+    enable = true;
+    databaseStateDirectory = "3x-ui-db";
+  };
 
   systemd.services.x3-ui = {
     after = lib.mkAfter [ "acme-${certName}.service" ];

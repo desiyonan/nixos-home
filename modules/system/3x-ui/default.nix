@@ -7,11 +7,26 @@
 
 let
   cfg = config.modules.x3-ui;
-  x3ui = pkgs.x3-ui;
+  x3ui = cfg.package;
+  persistentDatabase = cfg.databaseStateDirectory != null;
+  databaseDirectory =
+    if persistentDatabase then "/var/lib/${cfg.databaseStateDirectory}" else cfg.dataDir;
 in
 {
   options.modules.x3-ui = {
     enable = lib.mkEnableOption "3x-ui Xray panel";
+
+    package = lib.mkPackageOption pkgs "x3-ui" { };
+
+    databaseStateDirectory = lib.mkOption {
+      type = lib.types.nullOr (lib.types.strMatching "[a-zA-Z0-9_-]+");
+      default = null;
+      example = "3x-ui-db";
+      description = ''
+        Persistent directory under /var/lib for the writable database.
+        The database from dataDir seeds this directory on first start.
+      '';
+    };
 
     dataDir = lib.mkOption {
       type = lib.types.path;
@@ -49,16 +64,39 @@ in
       wantedBy = [ "multi-user.target" ];
 
       environment = {
-        XUI_DB_FOLDER = cfg.dataDir;
+        XUI_DB_FOLDER = databaseDirectory;
         XUI_BIN_FOLDER = "${cfg.dataDir}/bin";
         XUI_LOG_FOLDER = "${cfg.dataDir}/logs";
       };
 
-      preStart = "${pkgs.writeShellScript "x3-ui-prestart" ''
+      preStart = ''
         set -euo pipefail
-        mkdir -p ${cfg.dataDir}/bin ${cfg.dataDir}/logs
-        ln -sf ${pkgs.xray}/bin/xray ${cfg.dataDir}/bin/xray-linux-amd64
-      ''}";
+        mkdir -p ${lib.escapeShellArg cfg.dataDir}/{bin,logs}
+      ''
+      + (
+        if x3ui.bundlesXray or false then
+          ''
+            for asset in ${x3ui}/lib/3x-ui/bin/*; do
+              ln -sfn -- "$asset" ${lib.escapeShellArg cfg.dataDir}/bin/
+            done
+          ''
+        else
+          ''
+            ln -sf ${pkgs.xray}/bin/xray ${lib.escapeShellArg cfg.dataDir}/bin/xray-linux-amd64
+          ''
+      )
+      + lib.optionalString persistentDatabase ''
+        seed=${lib.escapeShellArg (cfg.dataDir + "/x-ui.db")}
+        database=${lib.escapeShellArg (databaseDirectory + "/x-ui.db")}
+        if [[ ! -e "$database" ]]; then
+          test -s "$seed"
+          temporary="$(mktemp "$database.XXXXXXXX")"
+          trap 'unlink "$temporary"' EXIT
+          install -m 0600 -o x3-ui -g x3-ui "$seed" "$temporary"
+          mv -T -- "$temporary" "$database"
+          trap - EXIT
+        fi
+      '';
 
       serviceConfig = {
         Type = "simple";
@@ -69,7 +107,12 @@ in
         PermissionsStartOnly = true;
         User = "x3-ui";
         Group = "x3-ui";
-        StateDirectory = "3x-ui 3x-ui/bin 3x-ui/logs";
+        StateDirectory = [
+          "3x-ui"
+          "3x-ui/bin"
+          "3x-ui/logs"
+        ]
+        ++ lib.optional persistentDatabase cfg.databaseStateDirectory;
         StateDirectoryMode = "0755";
         AmbientCapabilities = [
           "CAP_NET_BIND_SERVICE"
