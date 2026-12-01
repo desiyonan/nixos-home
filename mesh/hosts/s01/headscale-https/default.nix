@@ -131,6 +131,23 @@ in
             '';
 
             "/".return = "404";
+          } // lib.optionalAttrs config.services.headscale.settings.derp.server.enabled {
+            "= /derp".extraConfig = ''
+              if ($request_method != GET) { return 405; }
+              if ($http_upgrade !~* ^(derp|websocket)$) { return 426; }
+              ${forwardHeaders}
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection "upgrade";
+              proxy_buffering off;
+              proxy_read_timeout 3600s;
+              proxy_pass ${upstream}/derp;
+            '';
+
+            "~ ^/derp/(probe|latency-check)$".extraConfig = ''
+              if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+              ${forwardHeaders}
+              proxy_pass ${upstream};
+            '';
           };
         };
       };

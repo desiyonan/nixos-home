@@ -1,7 +1,9 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   https = config.s01.headscaleHttps;
+  derpEnabled = https.publicPort != null;
+  stunPort = 3478;
 in
 
 {
@@ -51,9 +53,20 @@ in
         magic_dns = false;
         override_local_dns = false;
       };
-      derp.server.enabled = false;
+      derp.server = {
+        enabled = derpEnabled;
+        region_id = 999;
+        region_code = "s01";
+        region_name = "s01 Headscale";
+        verify_clients = true;
+        stun_listen_addr = "0.0.0.0:${toString stunPort}";
+        private_key_path = "/var/lib/headscale/derp_server_private.key";
+        automatically_add_embedded_derp_region = true;
+      };
     };
   };
+
+  services.nixos-router.backend.managed.wanUDPPorts = lib.optional derpEnabled stunPort;
 
   systemd.services.headscale = {
     after = [ "zerotierone.service" ];
