@@ -20,6 +20,9 @@
 
   networking.hostName = "ws";
 
+  # Orca mobile pairing over the tailnet.
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [ 6770 ];
+
   hardware.enableAllFirmware = true; 
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
