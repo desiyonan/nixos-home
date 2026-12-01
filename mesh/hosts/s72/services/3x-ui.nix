@@ -1,5 +1,5 @@
 # secret-hub 提供初始数据库，运行数据保存于磁盘状态目录。
-{ lib, ... }:
+{ lib, pkgs, ... }:
 
 let
   domain = "s72.dnfn.tech";
@@ -28,6 +28,7 @@ in
 
   modules.x3-ui = {
     enable = true;
+    package = pkgs.x3-ui-v3;
     databaseStateDirectory = "3x-ui-db";
   };
 

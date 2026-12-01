@@ -74,6 +74,8 @@ nix run .#deployHostGPGSubKey -- \
 
 `s61`、`s62`、`s71` 和 `s72` 的 3x-ui 运行库为 `/var/lib/3x-ui-db/x-ui.db`。空盘部署时由 Secret Hub 快照初始化，后续面板配置和流量记录保存到运行库。跨大版本升级前，保留数据库备份和对应的系统代用于回退。
 
+若曾通过 `x3-ui.service.d/60-package.conf` 单独升级服务，切换至声明该版本的 NixOS 系统代后，移除该覆盖文件，重新加载 systemd 并重启 `x3-ui`。核对运行版本、面板、订阅及代理后，再移除 `/nix/var/nix/gcroots/x3-ui-rollout`。
+
 ## 若 SSH 丢失
 
 通过服务商 **VNC/救援** 登录后恢复 root 公钥（公钥见 `mesh/users/root.nix`）：
