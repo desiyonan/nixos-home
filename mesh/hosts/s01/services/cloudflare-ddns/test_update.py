@@ -124,6 +124,33 @@ class UpdateTests(unittest.TestCase):
                 with self.assertRaises(update.UpdateError):
                     update.read_target()
 
+    def test_page_settings_override_target_and_credentials(self):
+        default = {
+            "record": "original.example.net",
+            "recordType": "A",
+            "interface": "wan0",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            settings = Path(directory) / "ddns-settings.json"
+            settings.write_text(
+                json.dumps(
+                    {"record": "edge.example.net", "zoneId": ZONE, "apiToken": TOKEN}
+                ),
+                encoding="utf-8",
+            )
+            with patch.dict(
+                os.environ,
+                {
+                    "NIXOS_ROUTER_MANAGED_DDNS_CONFIG": json.dumps(default),
+                    "NIXOS_ROUTER_DDNS_SETTINGS_FILE": str(settings),
+                },
+            ):
+                saved = update.read_settings()
+                self.assertEqual(
+                    update.read_target(saved), ("edge.example.net", "A", "wan0")
+                )
+                self.assertEqual(update.read_credentials(saved), (ZONE, TOKEN))
+
     def test_aaaa_uses_configured_interface_record_and_canonical_address(self):
         record = {
             **RECORD,
