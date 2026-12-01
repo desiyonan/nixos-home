@@ -1,10 +1,25 @@
-{ config, lib, pkgs, secret-hub, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  secret-hub,
+  ...
+}:
 
 let
   cfg = config.modules.easytier;
   secretPath = "/run/secrets/${cfg.secretRel}";
-  tcpProtocols = [ "tcp" "ws" "wss" "faketcp" ];
-  udpProtocols = [ "udp" "wg" "quic" ];
+  tcpProtocols = [
+    "tcp"
+    "ws"
+    "wss"
+    "faketcp"
+  ];
+  udpProtocols = [
+    "udp"
+    "wg"
+    "quic"
+  ];
   needsTCP = cfg.listen && lib.any (p: builtins.elem p tcpProtocols) cfg.listenProtocols;
   needsUDP = cfg.listen && lib.any (p: builtins.elem p udpProtocols) cfg.listenProtocols;
   listeners =
@@ -76,8 +91,21 @@ in
     };
 
     listenProtocols = lib.mkOption {
-      type = lib.types.listOf (lib.types.enum [ "tcp" "udp" "ws" "wss" "wg" "quic" "faketcp" ]);
-      default = [ "tcp" "udp" ];
+      type = lib.types.listOf (
+        lib.types.enum [
+          "tcp"
+          "udp"
+          "ws"
+          "wss"
+          "wg"
+          "quic"
+          "faketcp"
+        ]
+      );
+      default = [
+        "tcp"
+        "udp"
+      ];
       description = "Transport protocols to listen on when listen is enabled.";
     };
 
@@ -88,7 +116,15 @@ in
     };
 
     defaultProtocol = lib.mkOption {
-      type = lib.types.enum [ "tcp" "udp" "ws" "wss" "wg" "quic" "faketcp" ];
+      type = lib.types.enum [
+        "tcp"
+        "udp"
+        "ws"
+        "wss"
+        "wg"
+        "quic"
+        "faketcp"
+      ];
       default = "tcp";
       description = "Default transport protocol when initiating peer connections.";
     };
@@ -168,9 +204,9 @@ in
       }
     ];
 
-    warnings = lib.optional
-      (!(builtins.pathExists (secret-hub.outPath + "/data/${cfg.secretRel}")))
-      "EasyTier: secret-hub input lacks data/${cfg.secretRel}; easytier-${cfg.instanceName} requires its decrypted EnvironmentFile at ${secretPath}.";
+    warnings =
+      lib.optional (!(builtins.pathExists (secret-hub.outPath + "/data/${cfg.secretRel}")))
+        "EasyTier: secret-hub input lacks data/${cfg.secretRel}; easytier-${cfg.instanceName} requires its decrypted EnvironmentFile at ${secretPath}.";
 
     secret-hub.extraSecrets = [ cfg.secretRel ];
 
@@ -201,8 +237,10 @@ in
             enable_ipv6 = cfg.enableIPv6;
             disable_udp_hole_punching = cfg.disableUdpHolePunching;
             relay_network_whitelist = cfg.networkName;
-          } // cfg.extraFlags;
-        } // lib.optionalAttrs (proxyNetworks != [ ]) {
+          }
+          // cfg.extraFlags;
+        }
+        // lib.optionalAttrs (proxyNetworks != [ ]) {
           proxy_network = proxyNetworks;
         };
       };

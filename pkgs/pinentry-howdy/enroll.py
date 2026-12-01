@@ -61,9 +61,7 @@ def session_env():
     env = os.environ.copy()
     if os.geteuid() == 0:
         if not os.path.exists(ROOT_BUS):
-            sys.stderr.write(
-                f"root Secret Service is not running ({ROOT_BUS}).\n"
-            )
+            sys.stderr.write(f"root Secret Service is not running ({ROOT_BUS}).\n")
             sys.exit(1)
         env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={ROOT_BUS}"
         env["HOME"] = "/root"
@@ -89,10 +87,14 @@ def main():
     for grip in chosen:
         result = subprocess.run(
             [
-                SECRET_TOOL, "store",
-                "--label", f"GPG {grip}",
-                "xdg:schema", SCHEMA,
-                "keygrip", grip,
+                SECRET_TOOL,
+                "store",
+                "--label",
+                f"GPG {grip}",
+                "xdg:schema",
+                SCHEMA,
+                "keygrip",
+                grip,
             ],
             input=secret,
             env=env,

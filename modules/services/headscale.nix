@@ -78,7 +78,10 @@ in
         "/var/lib/headplane:/var/lib/headplane"
       ];
       # Use host network so headplane can reach headscale on 127.0.0.1.
-      extraOptions = [ "--pull=missing" "--network=host" ];
+      extraOptions = [
+        "--pull=missing"
+        "--network=host"
+      ];
     };
 
     systemd.services.podman-headplane = {

@@ -24,7 +24,10 @@ let
     pname = "wechat-uos-license";
     version = "0.0.1";
     src = ./license.tar.gz;
-    phases = [ "unpackPhase" "installPhase" ];
+    phases = [
+      "unpackPhase"
+      "installPhase"
+    ];
     installPhase = ''
       mkdir -p $out
       cp -r etc var $out/
@@ -116,70 +119,72 @@ let
     </fontconfig>
   '';
 
-  steam-run = (steam.override {
-    extraPkgs = p:
-      [
-        license
-        resource
-      ]
-      ++ (with p; [
-        cups
-        alsa-lib
-        at-spi2-atk
-        at-spi2-core
-        atk
-        cairo
-        dbus
-        expat
-        ffmpeg
-        fontconfig
-        freetype
-        gdk-pixbuf
-        glib
-        gtk3
-        krb5
-        libGL
-        libdrm
-        libgbm
-        libice
-        libnotify
-        libsm
-        libuuid
-        libva
-        libx11
-        libxcb
-        libxcomposite
-        libxcursor
-        libxdamage
-        libxext
-        libxfixes
-        libxft
-        libxi
-        libxrandr
-        libxrender
-        libxshmfence
-        libxscrnsaver
-        libxt
-        libxtst
-        libxml2
-        libxcb-image
-        libxcb-keysyms
-        libxcb-render-util
-        libxcb-wm
-        nss
-        nspr
-        pango
-        pulseaudio
-        scrot
-        stdenv.cc.cc
-        stdenv.cc.libc
-        systemd
-        vulkan-loader
-        wayland
-        zlib
-        pureXDGOpen
-      ]);
-  }).run;
+  steam-run =
+    (steam.override {
+      extraPkgs =
+        p:
+        [
+          license
+          resource
+        ]
+        ++ (with p; [
+          cups
+          alsa-lib
+          at-spi2-atk
+          at-spi2-core
+          atk
+          cairo
+          dbus
+          expat
+          ffmpeg
+          fontconfig
+          freetype
+          gdk-pixbuf
+          glib
+          gtk3
+          krb5
+          libGL
+          libdrm
+          libgbm
+          libice
+          libnotify
+          libsm
+          libuuid
+          libva
+          libx11
+          libxcb
+          libxcomposite
+          libxcursor
+          libxdamage
+          libxext
+          libxfixes
+          libxft
+          libxi
+          libxrandr
+          libxrender
+          libxshmfence
+          libxscrnsaver
+          libxt
+          libxtst
+          libxml2
+          libxcb-image
+          libxcb-keysyms
+          libxcb-render-util
+          libxcb-wm
+          nss
+          nspr
+          pango
+          pulseaudio
+          scrot
+          stdenv.cc.cc
+          stdenv.cc.libc
+          systemd
+          vulkan-loader
+          wayland
+          zlib
+          pureXDGOpen
+        ]);
+    }).run;
 
   startScript = writeShellScript "wechat-uos" ''
     # 进程名 wechat 才是正在跑的客户端；wechat-uos 是包着它的脚本。
@@ -223,29 +228,32 @@ stdenv.mkDerivation {
     fonts = wechatFonts;
     fontCache = wechatFontCache;
     fontconfig = wechatFontsConf;
-    tests.font-aliases = runCommand "wechat-font-aliases-test" {
-      nativeBuildInputs = [ fontconfig ];
-    } ''
-      export FONTCONFIG_FILE=${wechatFontsConf}
-      export XDG_CACHE_HOME=$TMPDIR/cache
-      # Qt uses enumeration, not just fc-match: both explicit names must list
-      # the private Sarasa UI SC faces, including real Regular and Bold styles.
-      for family in 'Noto Sans CJK SC' 'Noto Sans SC'; do
-        fc-list "$family" --format '%{family}|%{style}|%{file}|%{index}\n' > faces
-        test "$(wc -l < faces)" -eq 4
-        grep -F 'Sarasa UI SC' faces
-        grep -F '|Regular|${wechatFonts}/share/fonts/truetype/Sarasa-Regular.ttc|7' faces
-        grep -F '|Bold|${wechatFonts}/share/fonts/truetype/Sarasa-Bold.ttc|7' faces
-        # A fresh process must see the same aliases from the immutable cache.
-        fc-list "$family" --format '%{family}|%{style}|%{file}|%{index}\n' > again
-        cmp faces again
-      done
-      if fc-list --format '%{file}\n' | grep -q '/NotoSansCJK'; then
-        echo 'Unexpected original Noto CJK face' >&2
-        exit 1
-      fi
-      touch $out
-    '';
+    tests.font-aliases =
+      runCommand "wechat-font-aliases-test"
+        {
+          nativeBuildInputs = [ fontconfig ];
+        }
+        ''
+          export FONTCONFIG_FILE=${wechatFontsConf}
+          export XDG_CACHE_HOME=$TMPDIR/cache
+          # Qt uses enumeration, not just fc-match: both explicit names must list
+          # the private Sarasa UI SC faces, including real Regular and Bold styles.
+          for family in 'Noto Sans CJK SC' 'Noto Sans SC'; do
+            fc-list "$family" --format '%{family}|%{style}|%{file}|%{index}\n' > faces
+            test "$(wc -l < faces)" -eq 4
+            grep -F 'Sarasa UI SC' faces
+            grep -F '|Regular|${wechatFonts}/share/fonts/truetype/Sarasa-Regular.ttc|7' faces
+            grep -F '|Bold|${wechatFonts}/share/fonts/truetype/Sarasa-Bold.ttc|7' faces
+            # A fresh process must see the same aliases from the immutable cache.
+            fc-list "$family" --format '%{family}|%{style}|%{file}|%{index}\n' > again
+            cmp faces again
+          done
+          if fc-list --format '%{file}\n' | grep -q '/NotoSansCJK'; then
+            echo 'Unexpected original Noto CJK face' >&2
+            exit 1
+          fi
+          touch $out
+        '';
   };
 
   meta = with lib; {

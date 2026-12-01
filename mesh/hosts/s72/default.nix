@@ -1,14 +1,11 @@
-# VPS 最小化：disko 分区 + 原生网络/SSH（nixos-anywhere 整盘安装）
-{ disko, ... }:
-
+{ lib, mesh, ... }:
 {
-  imports = [
-    disko.nixosModules.disko
-    ./disko.nix
-    ./configuration.nix
-    ./modules.nix
-    ./memory.nix
-    ./3x-ui.nix
-    ../common/easytier.nix
+  imports = lib.listModules ./. ++ [
+    mesh.networks.easytier
+    mesh.profiles.vps-base
+    mesh.profiles.bbr
   ];
+
+  networking.hostName = "srimsiuh-72";
+  system.stateVersion = "26.05";
 }

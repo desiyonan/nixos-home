@@ -4,7 +4,8 @@ let
   emodules = import ../modules args;
 in
 {
-  mkHost = hostModules:
+  mkHost =
+    hostModules:
     let
       modules = if builtins.isList hostModules then hostModules else [ hostModules ];
     in
@@ -16,6 +17,7 @@ in
         args.secret-hub.nixosModules.default
         overlays
         emodules
-      ] ++ modules;
+      ]
+      ++ modules;
     };
 }

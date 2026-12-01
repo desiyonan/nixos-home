@@ -1,7 +1,6 @@
-{...}:
+{ ... }:
 
-final: prev:
-{
+final: prev: {
   jetbrains = prev.jetbrains // {
     rust-rover = final.unstable.jetbrains.rust-rover;
   };

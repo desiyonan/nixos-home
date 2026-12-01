@@ -1,6 +1,4 @@
-# s71 host 模块开关（网络/SSH 见 configuration.nix）
-# VPS：DHCP 上网、SSH、可选组网；无桌面
-{ ... }:
+{ lib, ... }:
 
 {
   modules.network.enable = true;
@@ -10,6 +8,16 @@
   modules.network.proxy.enable = false;
 
   modules.openssh.enable = true;
+  networking.enableIPv6 = true;
+  users.users.dnf.extraGroups = lib.mkForce [
+    "users"
+    "wheel"
+  ];
+  services.journald.extraConfig = ''
+    SystemMaxUse=50M
+    RuntimeMaxUse=30M
+    MaxRetentionSec=7day
+  '';
   modules.vlan.enable = false;
 
   modules.graphical.enable = false;

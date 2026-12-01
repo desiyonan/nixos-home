@@ -30,4 +30,5 @@ in
     binary = "warp-terminal";
     unset = [ "XMODIFIERS" ];
   };
-} // mpkgs
+}
+// mpkgs

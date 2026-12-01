@@ -1,5 +1,10 @@
 # 仅随图形桌面启用：蓝牙智能设备近距动态锁/解锁（Windows Dynamic Lock 同类）
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   graphical = config.modules.graphical;
@@ -17,7 +22,10 @@ in
     };
 
     proximity = lib.mkOption {
-      type = lib.types.enum [ "ble-scan" "connection" ];
+      type = lib.types.enum [
+        "ble-scan"
+        "connection"
+      ];
       default = "ble-scan";
       description = ''
         Default proximity mode (E). Switchable in BlueLock Preferences;

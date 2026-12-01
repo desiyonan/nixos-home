@@ -122,14 +122,19 @@ def item_unlocked(env, keygrip: str) -> bool:
     try:
         out = subprocess.check_output(
             [
-                BUSCTL, "--user", "call",
+                BUSCTL,
+                "--user",
+                "call",
                 "org.freedesktop.secrets",
                 "/org/freedesktop/secrets",
                 "org.freedesktop.Secret.Service",
                 "SearchItems",
-                "a{ss}", "2",
-                "xdg:schema", SCHEMA,
-                "keygrip", keygrip,
+                "a{ss}",
+                "2",
+                "xdg:schema",
+                SCHEMA,
+                "keygrip",
+                keygrip,
             ],
             env=env,
             stderr=subprocess.DEVNULL,
@@ -169,9 +174,12 @@ def lookup_secret(env, keygrip: str):
     try:
         out = subprocess.check_output(
             [
-                SECRET_TOOL, "lookup",
-                "xdg:schema", SCHEMA,
-                "keygrip", keygrip,
+                SECRET_TOOL,
+                "lookup",
+                "xdg:schema",
+                SCHEMA,
+                "keygrip",
+                keygrip,
             ],
             env=env,
             stderr=subprocess.DEVNULL,

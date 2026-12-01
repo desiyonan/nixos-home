@@ -52,15 +52,21 @@
     gaze.url = "github:GunduLabs/gaze";
   };
 
-  outputs = { self, nixpkgs, ... }@inputs:
+  outputs =
+    { self, nixpkgs, ... }@inputs:
     let
-      flakeArgs = inputs // { inherit self nixpkgs; };
+      flakeArgs = inputs // {
+        inherit self nixpkgs;
+      };
       lib = import ./lib flakeArgs;
       mesh = import ./mesh (flakeArgs // { inherit lib; });
     in
-    with lib;
-    rec {
+    {
       inherit lib;
       nixosConfigurations = mesh.hosts;
+
+      checks = import ./checks { inherit inputs mesh; };
+
+      devShells = import ./devshells { inherit nixpkgs; };
     };
 }

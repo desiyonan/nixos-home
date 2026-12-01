@@ -1,17 +1,56 @@
 {
-  lib, stdenv, fetchurl, dpkg, autoPatchelfHook, wrapGAppsHook3, makeWrapper,
+  lib,
+  stdenv,
+  fetchurl,
+  dpkg,
+  autoPatchelfHook,
+  wrapGAppsHook3,
+  makeWrapper,
   gobject-introspection,
-  alsa-lib, at-spi2-atk, at-spi2-core, cairo, cups, dbus, expat, glib, gtk3,
-  libdrm, libgbm, libGL, libnotify, libsecret, libx11, libxcb, libxcomposite,
-  libxdamage, libxext, libxfixes, libxkbcommon, libxrandr, libxscrnsaver,
-  libxtst, nspr, nss, pango, systemd, wayland, zlib,
-  python3, xclip, xdotool, xorg-server, xdg-utils,
+  alsa-lib,
+  at-spi2-atk,
+  at-spi2-core,
+  cairo,
+  cups,
+  dbus,
+  expat,
+  glib,
+  gtk3,
+  libdrm,
+  libgbm,
+  libGL,
+  libnotify,
+  libsecret,
+  libx11,
+  libxcb,
+  libxcomposite,
+  libxdamage,
+  libxext,
+  libxfixes,
+  libxkbcommon,
+  libxrandr,
+  libxscrnsaver,
+  libxtst,
+  nspr,
+  nss,
+  pango,
+  systemd,
+  wayland,
+  zlib,
+  python3,
+  xclip,
+  xdotool,
+  xorg-server,
+  xdg-utils,
 }:
 
 let
   pname = "orca-ide";
   version = "1.4.256";
-  python = python3.withPackages (ps: [ ps.pygobject3 ps.pycairo ]);
+  python = python3.withPackages (ps: [
+    ps.pygobject3
+    ps.pycairo
+  ]);
 in
 stdenv.mkDerivation {
   inherit pname version;
@@ -23,16 +62,51 @@ stdenv.mkDerivation {
   };
 
   nativeBuildInputs = [
-    dpkg autoPatchelfHook wrapGAppsHook3 makeWrapper gobject-introspection
+    dpkg
+    autoPatchelfHook
+    wrapGAppsHook3
+    makeWrapper
+    gobject-introspection
   ];
   buildInputs = [
-    alsa-lib at-spi2-atk at-spi2-core cairo cups dbus expat glib gtk3
-    libdrm libgbm libnotify libsecret libx11 libxcb libxcomposite libxdamage
-    libxext libxfixes libxkbcommon libxrandr libxscrnsaver libxtst
-    nspr nss pango systemd wayland zlib stdenv.cc.cc.lib
+    alsa-lib
+    at-spi2-atk
+    at-spi2-core
+    cairo
+    cups
+    dbus
+    expat
+    glib
+    gtk3
+    libdrm
+    libgbm
+    libnotify
+    libsecret
+    libx11
+    libxcb
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxkbcommon
+    libxrandr
+    libxscrnsaver
+    libxtst
+    nspr
+    nss
+    pango
+    systemd
+    wayland
+    zlib
+    stdenv.cc.cc.lib
   ];
   # ANGLE dlopens EGL from libGLESv2.so, so shared objects also need these paths.
-  appendRunpaths = map (p: "${lib.getLib p}/lib") [ libGL libnotify libsecret wayland ];
+  appendRunpaths = map (p: "${lib.getLib p}/lib") [
+    libGL
+    libnotify
+    libsecret
+    wayland
+  ];
 
   unpackPhase = ''
     runHook preUnpack
@@ -88,7 +162,15 @@ stdenv.mkDerivation {
       mv musl-koffi-keep "$muslKoffi"
     fi
     makeWrapper "$out/lib/orca-ide/orca-ide" "$out/bin/orca-ide-gui" \
-      --prefix PATH : ${lib.makeBinPath [ python xclip xdotool xorg-server xdg-utils ]} \
+      --prefix PATH : ${
+        lib.makeBinPath [
+          python
+          xclip
+          xdotool
+          xorg-server
+          xdg-utils
+        ]
+      } \
       "''${gappsWrapperArgs[@]}"
   '';
 

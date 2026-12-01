@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.vlan;
@@ -34,19 +39,21 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    (lib.mkIf cfg.tailscale.enable {
-      services.tailscale = {
-        enable = true;
-        openFirewall = cfg.tailscale.openFirewall;
-      };
-      environment.systemPackages = [ pkgs.tailscale ];
-    })
-    (lib.mkIf cfg.zerotier.enable {
-      services.zerotierone = {
-        enable = true;
-        joinNetworks = cfg.zerotier.joinNetworks;
-      };
-    })
-  ]);
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      (lib.mkIf cfg.tailscale.enable {
+        services.tailscale = {
+          enable = true;
+          openFirewall = cfg.tailscale.openFirewall;
+        };
+        environment.systemPackages = [ pkgs.tailscale ];
+      })
+      (lib.mkIf cfg.zerotier.enable {
+        services.zerotierone = {
+          enable = true;
+          joinNetworks = cfg.zerotier.joinNetworks;
+        };
+      })
+    ]
+  );
 }

@@ -1,4 +1,9 @@
-{ pkgs, config, lib, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 
 let
   # 与系统 /etc/fonts/local.conf 同内容；HM 复制为可写文件（Cursor 等会尝试写 fonts.conf）
@@ -9,24 +14,24 @@ let
   fcBoldAlias =
     to: froms:
     lib.concatMapStrings (from: ''
-          <match target="pattern">
-            <test name="family"><string>${from}</string></test>
-            <test name="weight" compare="more"><const>medium</const></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>${to}</string>
-            </edit>
-          </match>
+      <match target="pattern">
+        <test name="family"><string>${from}</string></test>
+        <test name="weight" compare="more"><const>medium</const></test>
+        <edit name="family" mode="assign" binding="strong">
+          <string>${to}</string>
+        </edit>
+      </match>
     '') froms;
 
   fcAlias =
     to: froms:
     lib.concatMapStrings (from: ''
-          <match target="pattern">
-            <test name="family"><string>${from}</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>${to}</string>
-            </edit>
-          </match>
+      <match target="pattern">
+        <test name="family"><string>${from}</string></test>
+        <edit name="family" mode="assign" binding="strong">
+          <string>${to}</string>
+        </edit>
+      </match>
     '') froms;
 
   # 无独立 Bold 的 CJK；须排在 90-synthetic.conf 之后，否则 faux-bold 会被重新打开
@@ -108,81 +113,81 @@ in
       # <?xml 必须在文件第 1 列。多行字符串会按最少缩进剥离，
       # 插值行更靠左时，声明前会留下空格，fontconfig 直接报错。
       localConf = ''
-<?xml version="1.0"?>
-        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-        <fontconfig>
-          <include ignore_missing="yes">/etc/fonts/conf.d/00-nixos-cache.conf</include>
-          <include ignore_missing="yes">/etc/fonts/conf.d/52-nixos-default-fonts.conf</include>
+        <?xml version="1.0"?>
+                <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+                <fontconfig>
+                  <include ignore_missing="yes">/etc/fonts/conf.d/00-nixos-cache.conf</include>
+                  <include ignore_missing="yes">/etc/fonts/conf.d/52-nixos-default-fonts.conf</include>
 
-          <!-- 编程等宽族名 → Sarasa Mono -->
-          <match target="pattern">
-            <test name="family"><string>Droid Sans Mono</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Sarasa Mono SC</string>
-            </edit>
-          </match>
-          <match target="pattern">
-            <test name="family"><string>Consolas</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Sarasa Mono SC</string>
-            </edit>
-          </match>
-          <match target="pattern">
-            <test name="family"><string>Courier New</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Sarasa Mono SC</string>
-            </edit>
-          </match>
+                  <!-- 编程等宽族名 → Sarasa Mono -->
+                  <match target="pattern">
+                    <test name="family"><string>Droid Sans Mono</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Sarasa Mono SC</string>
+                    </edit>
+                  </match>
+                  <match target="pattern">
+                    <test name="family"><string>Consolas</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Sarasa Mono SC</string>
+                    </edit>
+                  </match>
+                  <match target="pattern">
+                    <test name="family"><string>Courier New</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Sarasa Mono SC</string>
+                    </edit>
+                  </match>
 
-          <!-- Wine UI → 微软雅黑 -->
-          <match target="pattern">
-            <test name="family"><string>Segoe UI</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Microsoft YaHei</string>
-            </edit>
-          </match>
-          <match target="pattern">
-            <test name="family"><string>Tahoma</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Microsoft YaHei</string>
-            </edit>
-          </match>
-          <match target="pattern">
-            <test name="family"><string>MS Shell Dlg</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Microsoft YaHei</string>
-            </edit>
-          </match>
-          <match target="pattern">
-            <test name="family"><string>MS Shell Dlg 2</string></test>
-            <edit name="family" mode="assign" binding="strong">
-              <string>Microsoft YaHei</string>
-            </edit>
-          </match>
+                  <!-- Wine UI → 微软雅黑 -->
+                  <match target="pattern">
+                    <test name="family"><string>Segoe UI</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Microsoft YaHei</string>
+                    </edit>
+                  </match>
+                  <match target="pattern">
+                    <test name="family"><string>Tahoma</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Microsoft YaHei</string>
+                    </edit>
+                  </match>
+                  <match target="pattern">
+                    <test name="family"><string>MS Shell Dlg</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Microsoft YaHei</string>
+                    </edit>
+                  </match>
+                  <match target="pattern">
+                    <test name="family"><string>MS Shell Dlg 2</string></test>
+                    <edit name="family" mode="assign" binding="strong">
+                      <string>Microsoft YaHei</string>
+                    </edit>
+                  </match>
 
-          <!-- WPS：宋体/黑体/楷体无 Bold，faux-bold 一团黑 → Noto CJK 真 Bold -->
-    ${fcBoldAlias "Noto Serif CJK SC" [
-      "宋体"
-      "SimSun"
-      "新宋体"
-      "NSimSun"
-      "楷体"
-      "KaiTi"
-      "楷体_GB2312"
-      "KaiTi_GB2312"
-    ]}
-    ${fcBoldAlias "Noto Sans CJK SC" [
-      "黑体"
-      "SimHei"
-    ]}
-          <!-- 系统无仿宋 TTF；WPS/Word 常用名全部转到 Noto Serif -->
-    ${fcAlias "Noto Serif CJK SC" [
-      "仿宋"
-      "FangSong"
-      "仿宋_GB2312"
-      "FangSong_GB2312"
-    ]}
-        </fontconfig>
+                  <!-- WPS：宋体/黑体/楷体无 Bold，faux-bold 一团黑 → Noto CJK 真 Bold -->
+            ${fcBoldAlias "Noto Serif CJK SC" [
+              "宋体"
+              "SimSun"
+              "新宋体"
+              "NSimSun"
+              "楷体"
+              "KaiTi"
+              "楷体_GB2312"
+              "KaiTi_GB2312"
+            ]}
+            ${fcBoldAlias "Noto Sans CJK SC" [
+              "黑体"
+              "SimHei"
+            ]}
+                  <!-- 系统无仿宋 TTF；WPS/Word 常用名全部转到 Noto Serif -->
+            ${fcAlias "Noto Serif CJK SC" [
+              "仿宋"
+              "FangSong"
+              "仿宋_GB2312"
+              "FangSong_GB2312"
+            ]}
+                </fontconfig>
       '';
 
       # 51-local.conf 早于 90-synthetic.conf；关 embolden 必须用更大序号。

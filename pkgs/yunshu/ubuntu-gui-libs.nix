@@ -1,4 +1,8 @@
-{ stdenv, fetchurl, dpkg }:
+{
+  stdenv,
+  fetchurl,
+  dpkg,
+}:
 
 # Ubuntu 24.04 的 GTK/GLib 闭包。云枢 2.3.10.30 在这套库上能完成
 # yunshuIsRunning 并画出窗口；NixOS 26.05 的 glib 2.88 会停在用户数据路径日志之后。
@@ -372,11 +376,7 @@ stdenv.mkDerivation {
   version = "24.04";
 
   srcs = map (
-    d:
-    fetchurl (
-      { inherit (d) url sha256; }
-      // (if d ? name then { inherit (d) name; } else { })
-    )
+    d: fetchurl ({ inherit (d) url sha256; } // (if d ? name then { inherit (d) name; } else { }))
   ) debs;
 
   nativeBuildInputs = [ dpkg ];

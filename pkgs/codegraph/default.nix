@@ -20,10 +20,11 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@colbymchenry/${platformPkg}/-/${platformPkg}-${version}.tgz";
-    hash = if platformPkg == "codegraph-linux-x64" then
-      "sha256-EOE2R5XysBf1GUGEVs4/vvXP8msVZx0iuaFqdhYdncY="
-    else
-      lib.fakeHash;
+    hash =
+      if platformPkg == "codegraph-linux-x64" then
+        "sha256-EOE2R5XysBf1GUGEVs4/vvXP8msVZx0iuaFqdhYdncY="
+      else
+        lib.fakeHash;
   };
 
   sourceRoot = "package";
@@ -39,7 +40,10 @@ stdenv.mkDerivation {
     homepage = "https://github.com/colbymchenry/codegraph";
     license = licenses.mit;
     mainProgram = "codegraph";
-    platforms = [ "x86_64-linux" "aarch64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
     maintainers = [ ];
   };
 }

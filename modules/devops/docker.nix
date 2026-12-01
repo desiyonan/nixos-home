@@ -1,33 +1,36 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.devops;
 
-  hasNetworkProxy =
-    config.modules.network.enable && config.modules.network.proxy.enable;
+  hasNetworkProxy = config.modules.network.enable && config.modules.network.proxy.enable;
   hasSystemProxy = hasNetworkProxy;
 
   proxyUrlDefault =
-    if hasNetworkProxy then
-      config.modules.network.proxy.url
-    else
-      "http://127.0.0.1:7890";
+    if hasNetworkProxy then config.modules.network.proxy.url else "http://127.0.0.1:7890";
 
-  dockerCfg = let
-    d = cfg.docker;
-  in {
-    enable = d.enable;
-    daemon = {
-      enable = d.daemon.enable;
-      proxy = {
-        enable = d.daemon.proxy.enable;
-        url = d.daemon.proxy.url;
+  dockerCfg =
+    let
+      d = cfg.docker;
+    in
+    {
+      enable = d.enable;
+      daemon = {
+        enable = d.daemon.enable;
+        proxy = {
+          enable = d.daemon.proxy.enable;
+          url = d.daemon.proxy.url;
+        };
       };
+      active = cfg.enable && d.enable;
+      daemonActive = cfg.enable && d.enable && d.daemon.enable;
+      proxyActive = cfg.enable && d.enable && d.daemon.enable && d.daemon.proxy.enable;
     };
-    active = cfg.enable && d.enable;
-    daemonActive = cfg.enable && d.enable && d.daemon.enable;
-    proxyActive = cfg.enable && d.enable && d.daemon.enable && d.daemon.proxy.enable;
-  };
 in
 {
   options.modules.devops.docker = {

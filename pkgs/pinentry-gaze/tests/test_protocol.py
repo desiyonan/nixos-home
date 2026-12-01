@@ -139,7 +139,9 @@ def main():
         greet_dt = time.monotonic() - started
         if greet != b"OK Pleased to meet you\n" or greet_dt >= 0.4:
             proc.kill()
-            raise SystemExit(f"greeting waited for the dialog: {greet_dt:.3f}s {greet!r}")
+            raise SystemExit(
+                f"greeting waited for the dialog: {greet_dt:.3f}s {greet!r}"
+            )
         proc.stdin.write(b"SETKEYINFO s/00112233445566778899AABBCCDDEEFF00112233\n")
         proc.stdin.flush()
         started = time.monotonic()
@@ -148,7 +150,9 @@ def main():
         proc.kill()
         proc.wait(timeout=2)
         if set_ok != b"OK\n" or set_dt >= 0.4:
-            raise SystemExit(f"SETKEYINFO waited for the dialog: {set_dt:.3f}s {set_ok!r}")
+            raise SystemExit(
+                f"SETKEYINFO waited for the dialog: {set_dt:.3f}s {set_ok!r}"
+            )
 
         write_exec(
             root / "busctl-empty",
@@ -232,7 +236,9 @@ def main():
         proc.stdin.flush()
         proc.wait(timeout=5)
         if reply != b"D s3cret%25\nOK\n":
-            raise SystemExit(f"expected escaped secret, got {reply!r} stderr={proc.stderr.read()!r}")
+            raise SystemExit(
+                f"expected escaped secret, got {reply!r} stderr={proc.stderr.read()!r}"
+            )
         if fallback_log.read_text().count("GETPIN") != 1:
             raise SystemExit("parallel face path should still open fallback GETPIN")
         server.close()
@@ -279,7 +285,9 @@ def main():
             try:
                 if proc.stdout.readline() != b"OK Pleased to meet you\n":
                     raise SystemExit("early face greeting failed")
-                proc.stdin.write(b"SETKEYINFO s/00112233445566778899AABBCCDDEEFF00112233\n")
+                proc.stdin.write(
+                    b"SETKEYINFO s/00112233445566778899AABBCCDDEEFF00112233\n"
+                )
                 proc.stdin.flush()
                 if proc.stdout.readline() != b"OK\n":
                     raise SystemExit("early face SETKEYINFO was not acknowledged")
@@ -293,7 +301,9 @@ def main():
                 except subprocess.TimeoutExpired:
                     raise SystemExit("face reply waited for the dialog greeting")
                 if proc.returncode != 0 or reply != b"D s3cret%25\nOK\nOK\n":
-                    raise SystemExit(f"expected face before dialog greeting, got {reply!r} {errors!r}")
+                    raise SystemExit(
+                        f"expected face before dialog greeting, got {reply!r} {errors!r}"
+                    )
             finally:
                 release_dialog.touch()
                 try:

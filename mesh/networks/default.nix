@@ -1,0 +1,3 @@
+{
+  easytier = ./easytier.nix;
+}

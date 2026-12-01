@@ -1,5 +1,10 @@
 # pkgs.mihomo + services.mihomo；配置来自 sops（LoadCredential）
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.network;

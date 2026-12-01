@@ -1,16 +1,22 @@
-{ config, lib, pkgs, secret-hub, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  secret-hub,
+  ...
+}:
 
 let
   cfg = config.modules.devops.k3s;
   secretPrefix = "clusters/cosmos/k3s";
   agentToken = "${secretPrefix}/agent-token";
   bootstrapCA = "${secretPrefix}/bootstrap-ca";
-  joinToken =
-    if cfg.role == "agent" then agentToken
-    else "${secretPrefix}/server-token";
-  requiredSecrets = [ joinToken ]
-    ++ lib.optional (cfg.role == "server") agentToken
-    ++ lib.optional cfg.server.bootstrap bootstrapCA;
+  joinToken = if cfg.role == "agent" then agentToken else "${secretPrefix}/server-token";
+  requiredSecrets = [
+    joinToken
+  ]
+  ++ lib.optional (cfg.role == "server") agentToken
+  ++ lib.optional cfg.server.bootstrap bootstrapCA;
   rootCA = "${secret-hub.outPath}/public/${secretPrefix}/root-ca.crt";
   bootstrapAddress = "100.96.0.2";
   installCA = cfg.enable && cfg.server.bootstrap;
@@ -49,8 +55,9 @@ in
         message = "The secret-hub input must include public/${secretPrefix}/root-ca.crt.";
       }
     ];
-    warnings = map (name: "Cosmos: secret-hub input lacks data/${name}; K3s needs its decrypted runtime file.")
-      (lib.filter (name: !(builtins.pathExists (secret-hub.outPath + "/data/${name}"))) requiredSecrets);
+    warnings =
+      map (name: "Cosmos: secret-hub input lacks data/${name}; K3s needs its decrypted runtime file.")
+        (lib.filter (name: !(builtins.pathExists (secret-hub.outPath + "/data/${name}"))) requiredSecrets);
 
     systemd.services.k3s = lib.mkIf installCA {
       requires = [ "cosmos-ca-install.service" ];
@@ -63,8 +70,14 @@ in
     systemd.services.cosmos-ca-install = lib.mkIf installCA {
       description = "Install the Cosmos CA on first start";
       unitConfig = {
-        ConditionPathExists = [ "!${tlsDir}" "!${serverDir}/db" ];
-        ConditionPathIsSymbolicLink = [ "!${tlsDir}" "!${serverDir}/db" ];
+        ConditionPathExists = [
+          "!${tlsDir}"
+          "!${serverDir}/db"
+        ];
+        ConditionPathIsSymbolicLink = [
+          "!${tlsDir}"
+          "!${serverDir}/db"
+        ];
       };
       serviceConfig = {
         Type = "oneshot";

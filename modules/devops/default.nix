@@ -1,9 +1,15 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.devops;
 
-  devopsEnable = description:
+  devopsEnable =
+    description:
     lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -46,8 +52,9 @@ in
     rancher.enable = devopsEnable "Rancher CLI";
   };
 
-  config.environment.systemPackages =
-    lib.optionals (cfg.enable && cfg.cloudflare.enable) [ pkgs.unstable.cf ];
+  config.environment.systemPackages = lib.optionals (cfg.enable && cfg.cloudflare.enable) [
+    pkgs.unstable.cf
+  ];
 
   imports = lib.listModules ./.;
 }

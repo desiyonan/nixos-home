@@ -1,5 +1,10 @@
 # 仅随图形桌面启用；字符界面 / VPS 主机（graphical.enable = false）不会加载
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   graphical = config.modules.graphical;

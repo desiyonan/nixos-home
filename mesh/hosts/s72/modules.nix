@@ -1,5 +1,4 @@
-# s72 host 模块开关（网络/SSH 见 configuration.nix）
-{ ... }:
+{ lib, ... }:
 
 {
   modules.network.enable = true;
@@ -9,6 +8,11 @@
   modules.network.proxy.enable = false;
 
   modules.openssh.enable = true;
+  networking.enableIPv6 = true;
+  users.users.dnf.extraGroups = lib.mkForce [
+    "users"
+    "wheel"
+  ];
   modules.vlan.enable = false;
 
   modules.graphical.enable = false;

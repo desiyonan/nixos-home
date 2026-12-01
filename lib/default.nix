@@ -1,9 +1,10 @@
 { nixpkgs, ... }@args:
 let
   lib = nixpkgs.lib;
-  overlay = finalLib: _prevLib:
+  overlay =
+    finalLib: _prevLib:
     let
-      callLibs = file: import file ({lib = finalLib;} // args);
+      callLibs = file: import file ({ lib = finalLib; } // args);
       roots = {
         host = callLibs ./host.nix;
         module = callLibs ./module.nix;

@@ -1,12 +1,16 @@
-{ gaze, ... }:
-
-{ pkgs, ... }:
-
+{
+  gaze,
+  lib,
+  mesh,
+  ...
+}:
 {
   imports = [
     gaze.nixosModules.default
-    ./configuration.nix
-    ./modules.nix
-    ../common/easytier.nix
-  ];
+  ]
+  ++ lib.listModules ./.
+  ++ [ mesh.networks.easytier ];
+
+  networking.hostName = "ws";
+  system.stateVersion = "26.05";
 }

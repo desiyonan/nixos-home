@@ -20,7 +20,7 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, mpsc};
+use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::Duration;
 
@@ -58,8 +58,7 @@ fn sock_path() -> String {
 }
 
 fn root_bus() -> String {
-    env::var("PINENTRY_GAZE_ROOT_BUS")
-        .unwrap_or_else(|_| "/run/pinentry-gaze/root.bus".to_string())
+    env::var("PINENTRY_GAZE_ROOT_BUS").unwrap_or_else(|_| "/run/pinentry-gaze/root.bus".to_string())
 }
 
 fn face_timeout() -> Duration {
@@ -167,7 +166,8 @@ fn read_reply(stdout: &mut ChildStdout) -> io::Result<Vec<u8>> {
         if line.is_empty() {
             break;
         }
-        let done = line.starts_with(b"OK") || line.starts_with(b"ERR") || line.starts_with(b"INQUIRE");
+        let done =
+            line.starts_with(b"OK") || line.starts_with(b"ERR") || line.starts_with(b"INQUIRE");
         lines.extend(line);
         if done {
             break;
@@ -629,7 +629,10 @@ fn main() {
 
 fn trim_ascii(line: &[u8]) -> &[u8] {
     let mut bytes = line;
-    while bytes.last().is_some_and(|b| *b == b'\n' || *b == b'\r' || *b == b' ') {
+    while bytes
+        .last()
+        .is_some_and(|b| *b == b'\n' || *b == b'\r' || *b == b' ')
+    {
         bytes = &bytes[..bytes.len() - 1];
     }
     let mut start = 0;

@@ -1,9 +1,15 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.develop;
 
-  developEnable = description:
+  developEnable =
+    description:
     lib.mkOption {
       type = lib.types.bool;
       default = true;

@@ -1,6 +1,11 @@
 # 云枢写死 /opt/apps/yunshu，且要在该目录里写配置和套接字。
 # 同步服务把商店副本铺到 /opt，升级时保留 files/config。
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   graphical = config.modules.graphical;

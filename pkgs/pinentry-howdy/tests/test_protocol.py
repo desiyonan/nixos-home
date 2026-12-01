@@ -177,7 +177,9 @@ def main():
         proc.stdin.flush()
         proc.wait(timeout=5)
         if reply != b"D s3cret%25\nOK\n":
-            raise SystemExit(f"expected escaped secret, got {reply!r} stderr={proc.stderr.read()!r}")
+            raise SystemExit(
+                f"expected escaped secret, got {reply!r} stderr={proc.stderr.read()!r}"
+            )
         if fallback_log.read_text().count("GETPIN") != 1:
             raise SystemExit("parallel face path should still open fallback GETPIN")
         server.close()

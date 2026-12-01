@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.x3-ui;
@@ -37,7 +42,10 @@ in
 
     systemd.services.x3-ui = {
       description = "3x-ui Xray Panel";
-      after = [ "network.target" "sops-nix.service" ];
+      after = [
+        "network.target"
+        "sops-nix.service"
+      ];
       wantedBy = [ "multi-user.target" ];
 
       environment = {
@@ -63,8 +71,14 @@ in
         Group = "x3-ui";
         StateDirectory = "3x-ui 3x-ui/bin 3x-ui/logs";
         StateDirectoryMode = "0755";
-        AmbientCapabilities = [ "CAP_NET_BIND_SERVICE" "CAP_NET_ADMIN" ];
-        CapabilityBoundingSet = [ "CAP_NET_BIND_SERVICE" "CAP_NET_ADMIN" ];
+        AmbientCapabilities = [
+          "CAP_NET_BIND_SERVICE"
+          "CAP_NET_ADMIN"
+        ];
+        CapabilityBoundingSet = [
+          "CAP_NET_BIND_SERVICE"
+          "CAP_NET_ADMIN"
+        ];
       };
     };
 

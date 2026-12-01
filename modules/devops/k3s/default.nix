@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.devops.k3s;
@@ -6,22 +11,31 @@ let
   bootstrap = isServer && cfg.server.bootstrap;
   tail = config.services.tailscale;
   runtimeConfig = "/run/k3s-overlay/config.json";
-  tcpPorts = [ 6443 2379 2380 10250 ];
+  tcpPorts = [
+    6443
+    2379
+    2380
+    10250
+  ];
   udpPorts = [ 8472 ];
   portSet = ports: "{ ${lib.concatMapStringsSep ", " toString ports} }";
   runtimeSettings = {
     "data-dir" = cfg.dataDir;
     "flannel-iface" = tail.interfaceName;
-  } // lib.optionalAttrs isServer ({
-    "tls-san" = [ cfg.apiHost ];
-    "cluster-cidr" = cfg.server.podCIDR;
-    "service-cidr" = cfg.server.serviceCIDR;
-    "flannel-backend" = "vxlan";
-    "egress-selector-mode" = "cluster";
-    "secrets-encryption" = true;
-  } // lib.optionalAttrs (!cfg.server.etcd) {
-    "disable-etcd" = true;
-  });
+  }
+  // lib.optionalAttrs isServer (
+    {
+      "tls-san" = [ cfg.apiHost ];
+      "cluster-cidr" = cfg.server.podCIDR;
+      "service-cidr" = cfg.server.serviceCIDR;
+      "flannel-backend" = "vxlan";
+      "egress-selector-mode" = "cluster";
+      "secrets-encryption" = true;
+    }
+    // lib.optionalAttrs (!cfg.server.etcd) {
+      "disable-etcd" = true;
+    }
+  );
   ingressRules = pkgs.writeText "k3s-overlay-ingress.nft" ''
     add table inet k3s_overlay
     flush table inet k3s_overlay
@@ -50,7 +64,10 @@ in
     };
 
     role = lib.mkOption {
-      type = lib.types.enum [ "server" "agent" ];
+      type = lib.types.enum [
+        "server"
+        "agent"
+      ];
       description = "K3s node role.";
     };
 
@@ -161,8 +178,14 @@ in
     # s01 uses routerd instead, so the independent guard below applies there too.
     networking.firewall.interfaces = {
       ${tail.interfaceName} = {
-        allowedTCPPorts = [ 10250 ] ++ lib.optional isServer 6443
-          ++ lib.optionals (isServer && cfg.server.etcd) [ 2379 2380 ];
+        allowedTCPPorts = [
+          10250
+        ]
+        ++ lib.optional isServer 6443
+        ++ lib.optionals (isServer && cfg.server.etcd) [
+          2379
+          2380
+        ];
         allowedUDPPorts = udpPorts;
       };
       cni0.allowedTCPPorts = [ 10250 ] ++ lib.optional isServer 6443;
@@ -175,7 +198,10 @@ in
       serverAddr = lib.optionalString (!bootstrap) "https://${cfg.apiHost}:6443";
       agentTokenFile = lib.mkIf isServer cfg.server.agentTokenFile;
       configPath = runtimeConfig;
-      disable = lib.optionals isServer [ "traefik" "servicelb" ];
+      disable = lib.optionals isServer [
+        "traefik"
+        "servicelb"
+      ];
     };
 
     systemd.services.k3s-overlay-ingress = {
@@ -192,7 +218,10 @@ in
       requires = [ "k3s-overlay-ingress.service" ];
       partOf = [ "k3s-overlay-ingress.service" ];
       wants = [ "tailscaled.service" ];
-      after = [ "k3s-overlay-ingress.service" "tailscaled.service" ];
+      after = [
+        "k3s-overlay-ingress.service"
+        "tailscaled.service"
+      ];
       serviceConfig = {
         RuntimeDirectory = "k3s-overlay";
         RuntimeDirectoryMode = "0700";
@@ -223,12 +252,20 @@ in
             exit 1
           fi
         ''}
-        ${lib.concatMapStrings (file: ''
-          if [ ! -s ${lib.escapeShellArg file} ]; then
-            echo "K3s is waiting for its runtime token file." >&2
-            exit 1
-          fi
-        '') (lib.filter (file: file != null) [ cfg.tokenFile (if isServer then cfg.server.agentTokenFile else null) ])}
+        ${lib.concatMapStrings
+          (file: ''
+            if [ ! -s ${lib.escapeShellArg file} ]; then
+              echo "K3s is waiting for its runtime token file." >&2
+              exit 1
+            fi
+          '')
+          (
+            lib.filter (file: file != null) [
+              cfg.tokenFile
+              (if isServer then cfg.server.agentTokenFile else null)
+            ]
+          )
+        }
 
         umask 077
         "$jq" --arg ip "$node_ip" '. + {"node-ip": $ip}${lib.optionalString isServer " + {\"advertise-address\": $ip}"}' \

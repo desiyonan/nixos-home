@@ -1,4 +1,4 @@
-{ pkgs, ...}:
+{ pkgs, ... }:
 with pkgs;
 {
   wechat-uos = pkgs.callPackage ./wechat-uos { };

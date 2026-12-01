@@ -1,7 +1,36 @@
+# Nix build outputs and local test artifacts
 result
-.idea
-.codegraph/
-.cursor/rules/codegraph.mdc
-local_cache
+result-*
+/.local/
+/local_cache/
+/.direnv/
+/.worktrees/
+/worktrees/
+
+# Local IDE and code-index state
+/.idea/
+/.codegraph/
+/.cursor/rules/codegraph.mdc
+
+# Editor backups
+*~
+*.bak
+*.bk
+*.swp
+*.swo
+
+# Python caches
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Rust package build outputs
+/pkgs/*/target/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.sample

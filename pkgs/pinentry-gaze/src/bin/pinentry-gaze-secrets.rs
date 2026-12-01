@@ -122,7 +122,10 @@ fn abstract_send(sock: &UnixDatagram, path: &[u8]) -> io::Result<()> {
         ) -> isize;
     }
     if path.len() + 1 > 108 {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "notify address too long"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "notify address too long",
+        ));
     }
     let mut addr = SockAddrUn {
         sun_family: 1, // AF_UNIX
@@ -275,7 +278,9 @@ fn cstr(text: &str) -> CString {
 
 fn append_basic(iter: &mut Iter, kind: i32, value: &CStr) -> bool {
     let ptr = value.as_ptr();
-    unsafe { dbus_message_iter_append_basic(iter, kind, &ptr as *const *const i8 as *const u8) != 0 }
+    unsafe {
+        dbus_message_iter_append_basic(iter, kind, &ptr as *const *const i8 as *const u8) != 0
+    }
 }
 
 fn open_bus(address: &str) -> Result<Conn, String> {
@@ -307,7 +312,12 @@ fn call(
     let iface = cstr(iface);
     let method = cstr(method);
     let message = unsafe {
-        dbus_message_new_method_call(dest.as_ptr(), path.as_ptr(), iface.as_ptr(), method.as_ptr())
+        dbus_message_new_method_call(
+            dest.as_ptr(),
+            path.as_ptr(),
+            iface.as_ptr(),
+            method.as_ptr(),
+        )
     };
     if message.is_null() {
         return Err("out of memory".to_string());
@@ -338,11 +348,15 @@ fn object_path(reply: &Msg) -> Result<String, String> {
         let kind = unsafe { dbus_message_iter_get_arg_type(&iter) };
         if kind == TYPE_OBJECT_PATH {
             let mut ptr: *const i8 = std::ptr::null();
-            unsafe { dbus_message_iter_get_basic(&mut iter, &mut ptr as *mut *const i8 as *mut u8) };
+            unsafe {
+                dbus_message_iter_get_basic(&mut iter, &mut ptr as *mut *const i8 as *mut u8)
+            };
             if ptr.is_null() {
                 return Err("null object path".to_string());
             }
-            return Ok(unsafe { CStr::from_ptr(ptr) }.to_string_lossy().into_owned());
+            return Ok(unsafe { CStr::from_ptr(ptr) }
+                .to_string_lossy()
+                .into_owned());
         }
         if unsafe { dbus_message_iter_next(&mut iter) } == 0 {
             break;
@@ -371,7 +385,8 @@ fn variant_bool(reply: &Msg) -> Result<bool, String> {
 
 fn append_plain_secret(iter: &mut Iter, session: &CStr) -> bool {
     let mut secret = Iter { _pad: [0; 16] };
-    if unsafe { dbus_message_iter_open_container(iter, TYPE_STRUCT, std::ptr::null(), &mut secret) } == 0
+    if unsafe { dbus_message_iter_open_container(iter, TYPE_STRUCT, std::ptr::null(), &mut secret) }
+        == 0
     {
         return false;
     }
@@ -380,7 +395,9 @@ fn append_plain_secret(iter: &mut Iter, session: &CStr) -> bool {
     }
     for _ in 0..2 {
         let mut bytes = Iter { _pad: [0; 16] };
-        if unsafe { dbus_message_iter_open_container(&mut secret, TYPE_ARRAY, c"y".as_ptr(), &mut bytes) } == 0
+        if unsafe {
+            dbus_message_iter_open_container(&mut secret, TYPE_ARRAY, c"y".as_ptr(), &mut bytes)
+        } == 0
             || unsafe { dbus_message_iter_close_container(&mut secret, &mut bytes) } == 0
         {
             return false;
@@ -404,7 +421,8 @@ fn open_session(conn: &Conn) -> Result<String, String> {
             }
             let mut variant = Iter { _pad: [0; 16] };
             unsafe {
-                dbus_message_iter_open_container(iter, TYPE_VARIANT, c"s".as_ptr(), &mut variant) != 0
+                dbus_message_iter_open_container(iter, TYPE_VARIANT, c"s".as_ptr(), &mut variant)
+                    != 0
                     && append_basic(&mut variant, TYPE_STRING, c"")
                     && dbus_message_iter_close_container(iter, &mut variant) != 0
             }
@@ -427,7 +445,11 @@ fn collection_locked(conn: &Conn) -> Result<bool, String> {
     variant_bool(&reply)
 }
 
-fn with_session(conn: &Conn, method: &str, extra: impl FnOnce(&mut Iter, &CStr) -> bool) -> Result<(), String> {
+fn with_session(
+    conn: &Conn,
+    method: &str,
+    extra: impl FnOnce(&mut Iter, &CStr) -> bool,
+) -> Result<(), String> {
     let session = cstr(&open_session(conn)?);
     call(
         conn,
@@ -441,7 +463,8 @@ fn with_session(conn: &Conn, method: &str, extra: impl FnOnce(&mut Iter, &CStr) 
 
 fn unlock(conn: &Conn) -> Result<(), String> {
     with_session(conn, "UnlockWithMasterPassword", |iter, session| {
-        append_basic(iter, TYPE_OBJECT_PATH, cstr(COLLECTION).as_c_str()) && append_plain_secret(iter, session)
+        append_basic(iter, TYPE_OBJECT_PATH, cstr(COLLECTION).as_c_str())
+            && append_plain_secret(iter, session)
     })
 }
 
@@ -452,9 +475,23 @@ fn create(conn: &Conn) -> Result<(), String> {
         let mut variant = Iter { _pad: [0; 16] };
         unsafe {
             dbus_message_iter_open_container(iter, TYPE_ARRAY, c"{sv}".as_ptr(), &mut entries) != 0
-                && dbus_message_iter_open_container(&mut entries, TYPE_DICT_ENTRY, std::ptr::null(), &mut entry) != 0
-                && append_basic(&mut entry, TYPE_STRING, c"org.freedesktop.Secret.Collection.Label")
-                && dbus_message_iter_open_container(&mut entry, TYPE_VARIANT, c"s".as_ptr(), &mut variant) != 0
+                && dbus_message_iter_open_container(
+                    &mut entries,
+                    TYPE_DICT_ENTRY,
+                    std::ptr::null(),
+                    &mut entry,
+                ) != 0
+                && append_basic(
+                    &mut entry,
+                    TYPE_STRING,
+                    c"org.freedesktop.Secret.Collection.Label",
+                )
+                && dbus_message_iter_open_container(
+                    &mut entry,
+                    TYPE_VARIANT,
+                    c"s".as_ptr(),
+                    &mut variant,
+                ) != 0
                 && append_basic(&mut variant, TYPE_STRING, c"login")
                 && dbus_message_iter_close_container(&mut entry, &mut variant) != 0
                 && dbus_message_iter_close_container(&mut entries, &mut entry) != 0
@@ -532,7 +569,12 @@ fn main() {
     let address = format!("unix:path={bus}");
     let mut children = Vec::new();
     let dbus_proc = Command::new(dbus_daemon())
-        .args(["--config-file", config.to_str().unwrap_or("session.conf"), "--nofork", "--nopidfile"])
+        .args([
+            "--config-file",
+            config.to_str().unwrap_or("session.conf"),
+            "--nofork",
+            "--nopidfile",
+        ])
         .env("HOME", &home)
         .env("USER", &name)
         .env("LOGNAME", &name)
@@ -584,7 +626,9 @@ fn main() {
     }
     notify_ready();
     while !STOP.load(Ordering::Relaxed) {
-        let dead = children.iter_mut().any(|child| child.try_wait().ok().flatten().is_some());
+        let dead = children
+            .iter_mut()
+            .any(|child| child.try_wait().ok().flatten().is_some());
         if dead {
             stop(&mut children);
             std::process::exit(1);

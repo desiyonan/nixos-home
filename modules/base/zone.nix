@@ -15,7 +15,7 @@
     keyMap = "us";
   };
   i18n = {
-    supportedLocales = ["all"];
+    supportedLocales = [ "all" ];
     defaultLocale = "zh_CN.UTF-8";
   };
 

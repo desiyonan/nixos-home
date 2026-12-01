@@ -1,5 +1,4 @@
-# s61 host 模块开关（网络/SSH 见 configuration.nix）
-{ ... }:
+{ lib, ... }:
 
 {
   modules.network.enable = true;
@@ -12,6 +11,16 @@
 
   modules.openssh.enable = true;
   modules.headscale.enable = true;
+  networking.enableIPv6 = true;
+  users.users.dnf.extraGroups = lib.mkForce [
+    "users"
+    "wheel"
+  ];
+  services.journald.extraConfig = ''
+    SystemMaxUse=50M
+    RuntimeMaxUse=30M
+    MaxRetentionSec=7day
+  '';
   modules.vlan.enable = false;
 
   modules.graphical.enable = false;

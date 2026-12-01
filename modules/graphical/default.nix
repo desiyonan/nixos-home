@@ -1,5 +1,10 @@
 # 图形化模块：Plasma 6 + SDDM Wayland
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.modules.graphical;
@@ -222,7 +227,8 @@ in
       # 唤醒时勿冻结用户会话，避免 KWin 抢不到 DRM（NixOS Wiki / discourse #54341）
       systemd.services.systemd-suspend.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
       systemd.services.systemd-hibernate.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
-      systemd.services.systemd-suspend-then-hibernate.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
+      systemd.services.systemd-suspend-then-hibernate.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS =
+        "false";
 
       # s2h 不走 systemd-suspend：首阶段需 nvidia-suspend，收尾需 nvidia-resume（VT 切换）
       systemd.services.nvidia-suspend = {

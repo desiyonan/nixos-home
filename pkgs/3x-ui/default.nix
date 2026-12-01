@@ -29,7 +29,10 @@ buildGoModule rec {
     echo "GOPROXY=$GOPROXY GOSUMDB=$GOSUMDB"
   '';
 
-  ldflags = [ "-s" "-w" ];
+  ldflags = [
+    "-s"
+    "-w"
+  ];
 
   meta = with lib; {
     description = "Xray panel supporting multi-protocol multi-user";
