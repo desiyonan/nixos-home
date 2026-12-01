@@ -21,6 +21,7 @@ let
   bootstrapAddress = "100.96.0.2";
   installCA = cfg.enable && cfg.server.bootstrap;
   serverDir = "${cfg.dataDir}/server";
+  manifestsDir = "${serverDir}/manifests";
   tlsDir = "${serverDir}/tls";
   tlsStaging = "${serverDir}/.tls-install";
   test = lib.getExe' pkgs.coreutils "test";
@@ -59,13 +60,22 @@ in
       map (name: "Cosmos: secret-hub input lacks data/${name}; K3s needs its decrypted runtime file.")
         (lib.filter (name: !(builtins.pathExists (secret-hub.outPath + "/data/${name}"))) requiredSecrets);
 
-    systemd.services.k3s = lib.mkIf installCA {
-      requires = [ "cosmos-ca-install.service" ];
-      after = [ "cosmos-ca-install.service" ];
-      serviceConfig.ExecStartPre = [
-        "${test} -d ${tlsDir} -a ! -L ${tlsDir} -a -s ${tlsDir}/server-ca.crt"
-      ];
-    };
+    systemd.services.k3s = lib.mkMerge [
+      (lib.mkIf (cfg.enable && cfg.role == "server") {
+        # Keep the K3s NodeHosts controller and the resources from an existing AddOn.
+        preStart = lib.mkAfter ''
+          ${lib.getExe' pkgs.coreutils "mkdir"} -p -m 0700 -- ${lib.escapeShellArg manifestsDir}
+          ${lib.getExe' pkgs.coreutils "touch"} -- ${lib.escapeShellArg "${manifestsDir}/coredns.yaml.skip"}
+        '';
+      })
+      (lib.mkIf installCA {
+        requires = [ "cosmos-ca-install.service" ];
+        after = [ "cosmos-ca-install.service" ];
+        serviceConfig.ExecStartPre = [
+          "${test} -d ${tlsDir} -a ! -L ${tlsDir} -a -s ${tlsDir}/server-ca.crt"
+        ];
+      })
+    ];
 
     systemd.services.cosmos-ca-install = lib.mkIf installCA {
       description = "Install the Cosmos CA on first start";

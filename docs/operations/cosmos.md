@@ -27,6 +27,10 @@ CA 包或加入凭据更新后、提交密文前，在能解密这组凭据的�
 
 同一版 Nix 配置、CA 和 token 可以从空目录重建相同的 API 地址与信任链。etcd 和业务数据保留在运行时数据目录，灾备单独执行。使用 `k3s etcd-snapshot save --data-dir /var/lib/cosmos/k3s` 生成快照，并将快照与 `/var/lib/cosmos/k3s/server/token` 一起加密备份到集群外。
 
+## 恢复集群应用
+
+Cosmos 控制节点启动 K3s 前会创建 `/var/lib/cosmos/k3s/server/manifests/coredns.yaml.skip`。s01 的 API 就绪后，先按 [Cosmos CoreDNS 清单](https://github.com/desiyonan/cosmos/tree/main/namespace/kube-system) 恢复集群 DNS，再部署其他应用。CoreDNS 的 Service 和权限也由该清单创建。恢复 etcd 快照时同样使用接管配置。
+
 ## 验收
 
 - 节点上的 `getent ahostsv4 cos.dnfn.tech` 应返回 `s01` 的 Headscale IP。在 `s01` 用 `k3s kubectl get --raw='/readyz?verbose'` 检查 API 与 etcd，再用 `k3s kubectl get nodes -o wide` 检查在线节点状态和 Headscale 地址，确认 `ws` 仅有 `control-plane` 角色。
