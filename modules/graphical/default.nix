@@ -182,7 +182,6 @@ in
         git-lfs
         glibc
         ntfs3g
-        openiscsi
         inetutils
         jq
         htop
@@ -209,11 +208,6 @@ in
         recode
         dhcpcd
       ];
-
-      services.openiscsi = {
-        enable = false;
-        name = "iqn.2020-08.org.linux-iscsi.initiatorhost:ws";
-      };
     })
 
     (lib.mkIf (cfg.enable && nvidiaCfg.enable) {

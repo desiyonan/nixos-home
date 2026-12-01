@@ -2,6 +2,7 @@
 {
   imports = lib.listModules ./. ++ [
     mesh.networks.easytier
+    mesh.profiles.cosmos-iscsi
     mesh.profiles.vps-base
     mesh.profiles.bbr
   ];
