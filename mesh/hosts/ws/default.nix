@@ -7,5 +7,6 @@
     gaze.nixosModules.default
     ./configuration.nix
     ./modules.nix
+    ../common/easytier.nix
   ];
 }

@@ -101,12 +101,19 @@ in
       countryCode = "CN";
       bootstrapConfigFile = bootstrapFile;
       apiStateDir = "/var/lib/nixos-router-api";
-      # 仅授权当前管理主机；ZeroTier 传输与隧道内管理权限分别配置。
-      managementAccess = [{
-        interface = "zthnhcccz5";
-        sources = [ "10.241.3.1/32" ];
-      }];
-      wanUDPPorts = [ 9993 ];
+      # 仅授权当前管理主机；ZeroTier/EasyTier 传输与隧道内管理权限分别配置。
+      managementAccess = [
+        {
+          interface = "zthnhcccz5";
+          sources = [ "10.241.3.1/32" ];
+        }
+        {
+          interface = "et0";
+          sources = [ "10.144.144.7/32" ];
+        }
+      ];
+      wanTCPPorts = [ 11010 ];
+      wanUDPPorts = [ 9993 11010 ];
       confirmationTimeoutSeconds = 180;
     };
   };

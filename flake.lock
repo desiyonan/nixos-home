@@ -376,11 +376,11 @@
         "sops-nix": "sops-nix"
       },
       "locked": {
-        "lastModified": 1795580455,
-        "narHash": "sha256-UQO6L1Iv/PmHv18CFAkrK7Yy629KSRqxiv+1rH00J5c=",
+        "lastModified": 1796106161,
+        "narHash": "sha256-R3NrKvY6IwZhdpDvd6h+fen9+GgUKDtKogfiInARkx4=",
         "ref": "refs/heads/main",
-        "rev": "820e41aeaba7f2a5a6f42074ab4dc9be44680bd6",
-        "revCount": 137,
+        "rev": "6047d4eb805681a75d806fb204952e571c5abe14",
+        "revCount": 141,
         "type": "git",
         "url": "ssh://git@github.com/desiyonan/secret-hub.git"
       },

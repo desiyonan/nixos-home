@@ -107,6 +107,7 @@ in
         "interface-name:br-*"
         "interface-name:veth*"
         "interface-name:tailscale0"
+        "interface-name:et*"
         "interface-name:tun*"
         "interface-name:zt*"
       ];

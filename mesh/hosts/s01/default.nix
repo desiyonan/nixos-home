@@ -13,7 +13,10 @@
     ./headscale-https
     ./headplane.nix
     ./cloudflare-ddns
+    ../common/easytier.nix
   ];
+
+  systemd.services.easytier-mesh.after = [ "nixos-router-executor.service" ];
 
   s01.cloudflareDDNS = {
     record = "s01.dnfn.tech";

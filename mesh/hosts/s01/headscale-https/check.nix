@@ -58,7 +58,8 @@ assert staging.services.headscale.settings.server_url == baseline.services.heads
 assert staging.services.nixos-router.backend.managed.managementAccess ==
   baseline.services.nixos-router.backend.managed.managementAccess;
 assert !staging.networking.firewall.enable && !staging.networking.nftables.enable;
-assert public.services.nixos-router.backend.managed.wanTCPPorts == [ 24443 ];
+# The production allowlist includes the Headscale HTTPS and EasyTier listeners.
+assert public.services.nixos-router.backend.managed.wanTCPPorts == [ 24443 11010 ];
 assert public.services.headscale.settings.server_url == "https://hs.dnfn.tech:24443";
 assert public.services.headscale.address == baseline.services.headscale.address;
 assert public.services.headscale.port == baseline.services.headscale.port;

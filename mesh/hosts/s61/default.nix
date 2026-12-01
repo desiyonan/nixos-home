@@ -10,5 +10,6 @@
     ./memory.nix
     ./3x-ui.nix
     ./headscale.nix
+    ../common/easytier.nix
   ];
 }
