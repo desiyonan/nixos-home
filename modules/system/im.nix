@@ -24,6 +24,10 @@ in
         # Wayland text-input 同时提交时，拼音后半截和标点会漏进输入框。
         # 5.1 只认主配置里的 DisabledAddons，插件 conf 的 Enabled=False 不会阻止加载。
         settings.globalOptions."Behavior/DisabledAddons"."0" = "fcitx4frontend";
+        settings.addons.pinyin.globalSection = {
+          Prediction = "True";
+          CloudPinyinEnabled = "True";
+        };
         addons = with pkgs; [
           qt6Packages.fcitx5-chinese-addons
           qt6Packages.fcitx5-configtool

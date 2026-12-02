@@ -88,6 +88,8 @@ in
         firefox
         google-chrome
         orca-ide
+        multica-desktop
+        multica-cli
 
         # 图形化 / 桌面应用
         kdePackages.ark

@@ -12,4 +12,5 @@ with pkgs;
   pinentry-howdy = pkgs.callPackage ./pinentry-howdy { };
   pinentry-gaze = pkgs.callPackage ./pinentry-gaze { };
   orca-ide = pkgs.callPackage ./orca-ide { };
+  multica-desktop = pkgs.callPackage ./multica-desktop { };
 }

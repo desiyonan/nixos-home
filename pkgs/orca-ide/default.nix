@@ -46,7 +46,7 @@
 
 let
   pname = "orca-ide";
-  version = "1.4.256";
+  version = "1.4.286";
   python = python3.withPackages (ps: [
     ps.pygobject3
     ps.pycairo
@@ -58,7 +58,7 @@ stdenv.mkDerivation {
   # The deb provides the application directly, without an AppImage/FHS runtime.
   src = fetchurl {
     url = "https://github.com/stablyai/orca/releases/download/v${version}/orca-ide_${version}_amd64.deb";
-    hash = "sha256-+d5R1bgojmPS997TcbSp2AuTCHTkwrMcQeRoqK1kSgY=";
+    hash = "sha256-3haS4pkxHkjAcRl8WGKM9/08n4nBYnYzHrevPKOayWY=";
   };
 
   nativeBuildInputs = [
