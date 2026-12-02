@@ -120,7 +120,9 @@ in
 
         environment.systemPackages = [ pkgs.iw ];
       }
-      (lib.mkIf (!cfg.enableIPv6) {
+      (lib.mkIf (!cfg.enableIPv6) (
+        lib.mkMerge [
+          (lib.mkIf cfg.networkManager.enable {
         # 仅作用于「新建」连接；已有 Wi-Fi 等 profile 仍可能是 ipv6.method=auto
         networking.networkmanager.settings.connection."ipv6.method" = lib.mkDefault "disabled";
 
@@ -170,12 +172,16 @@ in
           '';
           mode = "0755";
         };
+          })
 
-        # glibc 解析：优先 IPv4，减少 Happy Eyeballs 先连 v6 再超时
-        environment.etc."gai.conf".text = ''
-          precedence ::ffff:0:0/96  100
-        '';
-      })
+          # glibc 解析：优先 IPv4，减少 Happy Eyeballs 先连 v6 再超时
+          {
+            environment.etc."gai.conf".text = ''
+              precedence ::ffff:0:0/96  100
+            '';
+          }
+        ]
+      ))
       (lib.mkIf proxyCfg.enable (
         let
           # 始终用 loopback，不绑会变的局域网 IP；sandbox 内 127.0.0.1 ≠ 宿主机，

@@ -15,6 +15,11 @@ let
       ip = "10.144.144.7";
       endpoint = null;
     };
+    srimsiuh-51 = {
+      alias = "s51";
+      ip = "10.144.144.51";
+      endpoint = "s51.dnfn.tech";
+    };
     srimsiuh-61 = {
       alias = "s61";
       ip = "10.144.144.61";
